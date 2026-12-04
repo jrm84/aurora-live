@@ -66,7 +66,7 @@ button.dato::after{content:'›';position:absolute;right:10px;top:8px;color:var(
 .detcaja h3{margin:0 44px 2px 0;font-size:19px}
 .detval{font-size:30px;font-weight:800;font-stretch:115%;font-variant-numeric:tabular-nums;margin-bottom:10px}
 .detval span{font-size:14px;font-weight:400;color:var(--mut);margin-left:6px}
-.rangos{grid-template-columns:repeat(5,1fr)}
+.seg.rangos{grid-template-columns:repeat(5,1fr)}
 .graf.grande svg{display:block;width:100%;height:min(300px,42vh);margin-top:6px}
 .detstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
 .detstats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
