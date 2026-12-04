@@ -125,25 +125,39 @@ if ('Notification' in window && Notification.permission === 'granted') $('#btnAv
 
 /* ---------- mapa: óvalo, cámaras y nubes ---------- */
 let mapa = null, capaOval = null, capaCams = null, OV = null;
-function colorOv(v) { return v >= 50 ? `rgba(255,90,110,${.55 + v / 250})` : v >= 25 ? `rgba(232,227,90,${.45 + v / 200})` : `rgba(43,212,138,${.18 + v / 40})` }
+// verde (bajo) -> amarillo -> rojo (alto), con transparencia creciente para que se vea el mapa debajo
+function colorOv(v) {
+  const a = Math.min(.7, .12 + v / 90);
+  const mezcla = (c1, c2, k) => c1.map((x, i) => Math.round(x + (c2[i] - x) * k)).join(',');
+  const V = [43, 212, 138], A = [232, 227, 90], R = [255, 90, 110];
+  const rgb = v < 25 ? V.join(',') : v < 45 ? mezcla(V, A, (v - 25) / 20) : mezcla(A, R, Math.min(1, (v - 45) / 25));
+  return `rgba(${rgb},${a})`;
+}
 async function cargarOvation() {
   const j = await getJ('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json');
   OV = new Uint8Array(360 * 181);
   for (const [lo, la, v] of j.coordinates) OV[lo * 181 + (la + 90)] = v;
   $('#ovHora').textContent = 'previsión ' + hhmm(Date.parse(j['Forecast Time']));
 }
-const valOv = (la, lo) => { if (!OV || la < -90 || la > 90) return 0; const x = ((Math.round(lo) % 360) + 360) % 360; return OV[x * 181 + Math.round(la) + 90] };
+// interpolación bilineal en la rejilla de 1° para que el óvalo se vea suave
+const celda = (x, y) => OV[(((x % 360) + 360) % 360) * 181 + Math.max(0, Math.min(180, y + 90))];
+const valOv = (la, lo) => {
+  if (!OV || la < -89 || la > 89) return 0;
+  const x0 = Math.floor(lo), y0 = Math.floor(la), fx = lo - x0, fy = la - y0;
+  return celda(x0, y0) * (1 - fx) * (1 - fy) + celda(x0 + 1, y0) * fx * (1 - fy) + celda(x0, y0 + 1) * (1 - fx) * fy + celda(x0 + 1, y0 + 1) * fx * fy;
+};
 function iniciarMapa() {
   if (mapa) { setTimeout(() => mapa.invalidateSize(), 50); return }
   mapa = L.map('mapa', { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([67.5, 18], 4);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 12, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO · NOAA SWPC' }).addTo(mapa);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Mapa © Esri · Óvalo NOAA SWPC' }).addTo(mapa);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'shadowPane' }).addTo(mapa);
   const Oval = L.GridLayer.extend({
     createTile(c) {
       const t = document.createElement('canvas'), s = this.getTileSize(); t.width = s.x; t.height = s.y;
-      const ctx = t.getContext('2d'), nw = c.scaleBy(s), paso = 4;
+      const ctx = t.getContext('2d'), nw = c.scaleBy(s), paso = 3;
       for (let y = 0; y < s.y; y += paso) for (let x = 0; x < s.x; x += paso) {
-        const ll = mapa.unproject(nw.add([x + 2, y + 2]), c.z), v = valOv(ll.lat, ll.lng);
-        if (v >= 3) { ctx.fillStyle = colorOv(v); ctx.fillRect(x, y, paso, paso) }
+        const ll = mapa.unproject(nw.add([x + 1.5, y + 1.5]), c.z), v = valOv(ll.lat, ll.lng);
+        if (v >= 4) { ctx.fillStyle = colorOv(v); ctx.fillRect(x, y, paso, paso) }
       }
       return t;
     }
