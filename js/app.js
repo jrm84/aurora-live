@@ -167,18 +167,25 @@ function iniciarMapa() {
   cargarOvation().then(() => capaOval.addTo(mapa)).catch(() => $('#ovHora').textContent = 'óvalo no disponible');
   capaCams = L.layerGroup(S.cams.map(c => L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
     .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`))).addTo(mapa);
+  // Estilo Windy: se calcula a 64×64 por tesela y el navegador lo suaviza al ampliar.
   const Nub = L.GridLayer.extend({
     createTile(c) {
-      const t = document.createElement('canvas'), s = this.getTileSize(); t.width = s.x; t.height = s.y;
-      const ctx = t.getContext('2d'), nw = c.scaleBy(s), paso = 4;
-      for (let y = 0; y < s.y; y += paso) for (let x = 0; x < s.x; x += paso) {
-        const ll = mapa.unproject(nw.add([x + 2, y + 2]), c.z), v = valNub(ll.lat, ll.lng);
-        if (v != null && v >= 15) { ctx.fillStyle = colorNub(v); ctx.fillRect(x, y, paso, paso) }
+      const s = this.getTileSize(), R = 64, k = s.x / R, nw = c.scaleBy(s);
+      const peq = document.createElement('canvas'); peq.width = peq.height = R;
+      const pc = peq.getContext('2d'), img = pc.createImageData(R, R), d = img.data;
+      for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) {
+        const ll = mapa.unproject(nw.add([(x + .5) * k, (y + .5) * k]), c.z), v = valNub(ll.lat, ll.lng);
+        if (v == null) continue;
+        const a = Math.max(0, Math.min(1, (v - 12) / 80)), w = a * a * (3 - 2 * a), g = 125 + 117 * w, o = (y * R + x) * 4;
+        d[o] = g; d[o + 1] = g + 6; d[o + 2] = g + 13; d[o + 3] = 235 * w;
       }
+      pc.putImageData(img, 0, 0);
+      const t = document.createElement('canvas'); t.width = s.x; t.height = s.y;
+      const ctx = t.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(peq, 0, 0, s.x, s.y);
       return t;
     }
   });
-  capaNub = new Nub({ zIndex: 250 });
+  capaNub = new Nub({ zIndex: 400 });
   mapa.on('moveend', () => { if (capaNub._map) { clearTimeout(nubTimer); nubTimer = setTimeout(cargarNubesMapa, 500) } });
   mapa.on('click', ev => nubes(ev.latlng.lat, ev.latlng.lng));
   setTimeout(() => mapa.invalidateSize(), 50);
@@ -192,13 +199,15 @@ document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click'
 
 /* Mapa de nubes: rejilla de ~16×16 puntos sobre lo que se ve, una sola petición a Open-Meteo (MET Nordic, con ECMWF fuera de Escandinavia).
    Se pinta suave (bilineal) y se puede mover la hora. Se vuelve a pedir solo si sales de la zona cargada o cambias mucho el zoom. */
-let capaNub = null, NB = null, nubTimer = null, nubH = 0, nubPidiendo = false;
-const colorNub = v => `rgba(${v < 60 ? '154,166,189' : '232,238,248'},${Math.min(.72, (v - 10) / 120)})`;
+let capaNub = null, NB = null, nubTimer = null, nubH = 0, nubPidiendo = false, nubTipo = ls.get('nubTipo') || 'bm';
+const pintarTipo = () => document.querySelectorAll('#nubTipo button').forEach(b => b.classList.toggle('on', b.dataset.t === nubTipo));
+pintarTipo();
+document.querySelectorAll('#nubTipo button').forEach(b => b.addEventListener('click', () => { nubTipo = b.dataset.t; ls.set('nubTipo', nubTipo); pintarTipo(); capaNub && capaNub.redraw() }));
 function valNub(la, lo) {
   if (!NB) return null;
   const fy = (la - NB.la0) / NB.dla, fx = (lo - NB.lo0) / NB.dlo;
   if (fx < 0 || fy < 0 || fx > NB.nx - 1 || fy > NB.ny - 1) return null;
-  const x0 = Math.min(NB.nx - 2, Math.floor(fx)), y0 = Math.min(NB.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0, g = NB.v[nubH];
+  const x0 = Math.min(NB.nx - 2, Math.floor(fx)), y0 = Math.min(NB.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0, g = NB.v[nubTipo][nubH];
   const q = (x, y) => g[y * NB.nx + x];
   const c = [q(x0, y0), q(x0 + 1, y0), q(x0, y0 + 1), q(x0 + 1, y0 + 1)];
   if (c.some(v => v == null)) return c.find(v => v != null) ?? null;
@@ -208,7 +217,7 @@ async function cargarNubesMapa() {
   if (!mapa || nubPidiendo) return;
   const b = mapa.getBounds(), z = mapa.getZoom();
   if (NB && NB.z === z && b.getSouth() >= NB.la0 && b.getNorth() <= NB.la0 + NB.dla * (NB.ny - 1) && b.getWest() >= NB.lo0 && b.getEast() <= NB.lo0 + NB.dlo * (NB.nx - 1)) return;
-  const p = b.pad(.25), N = 16;
+  const p = b.pad(.25), N = 15;
   const la0 = Math.max(-80, p.getSouth()), la1 = Math.min(85, p.getNorth());
   let lo0 = p.getWest(), lo1 = p.getEast(); if (lo1 - lo0 > 359) { lo0 = -180; lo1 = 179 }
   const dla = (la1 - la0) / (N - 1), dlo = (lo1 - lo0) / (N - 1), las = [], los = [];
@@ -219,8 +228,13 @@ async function cargarNubesMapa() {
     let r = await getJ(u); if (!Array.isArray(r)) r = [r];
     const tiempos = r[0].hourly.time.map(t => Date.parse(t + 'Z')), i0 = Math.max(0, tiempos.findIndex(t => t > Date.now() - 3600e3));
     const horas = tiempos.slice(i0, i0 + 13);
-    const v = horas.map((_, k) => r.map(p => { const h = p.hourly, i = i0 + k, b2 = h.cloud_cover_low?.[i], m = h.cloud_cover_mid?.[i];
-      return b2 == null && m == null ? h.cloud_cover?.[i] ?? null : Math.min(100, (b2 ?? 0) + (m ?? 0)) }));
+    const serie = f => horas.map((_, k) => r.map(p => f(p.hourly, i0 + k)));
+    const v = {
+      b: serie((h, i) => h.cloud_cover_low?.[i] ?? null),
+      m: serie((h, i) => h.cloud_cover_mid?.[i] ?? null),
+      t: serie((h, i) => h.cloud_cover?.[i] ?? null),
+      bm: serie((h, i) => { const b2 = h.cloud_cover_low?.[i], m = h.cloud_cover_mid?.[i]; return b2 == null && m == null ? h.cloud_cover?.[i] ?? null : Math.min(100, (b2 ?? 0) + (m ?? 0)) }),
+    };
     NB = { la0, lo0, dla, dlo, nx: N, ny: N, z, v, horas };
     $('#nubT').max = horas.length - 1; nubH = Math.min(nubH, horas.length - 1); $('#nubT').value = nubH;
     pintarHoraNub(); capaNub.redraw();

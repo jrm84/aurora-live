@@ -51,12 +51,15 @@
     <button class="chip on" data-capa="oval">Óvalo</button>
     <button class="chip on" data-capa="cams">Cámaras</button>
     <button class="chip" data-capa="nubes">Nubes</button>
-    <button class="chip" id="btnYo">Mi ubicación</button>
+    <button class="chip" id="btnYo" aria-label="Mi ubicación">◎ Yo</button>
   </div>
   <div class="nubpanel" id="nubPanel" hidden>
-    <div class="ch"><b>Nubes <span class="mut" style="font-weight:400">bajas + medias</span></b><span id="nubHora">cargando…</span></div>
+    <div class="seg" id="nubTipo" role="group" aria-label="Tipo de nubes">
+      <button data-t="b">Bajas</button><button data-t="m">Medias</button><button data-t="bm">Bajas+medias</button><button data-t="t">Totales</button>
+    </div>
+    <div class="ch"><b>Previsión</b><span id="nubHora">cargando…</span></div>
     <input type="range" id="nubT" min="0" max="12" value="0" step="1" aria-label="Hora de la previsión de nubes">
-    <div class="nubley"><span><i style="background:transparent;border:1px solid #8f9cb7"></i>despejado</span><span><i style="background:#9aa6bd"></i>a ratos</span><span><i style="background:#e8eef8"></i>cubierto</span><span class="mut">MET Nordic</span></div>
+    <div class="nubley"><span class="grad"></span><span class="mut">despejado → cubierto · MET Nordic</span></div>
   </div>
   <div class="ley flot2" id="leyOv">Óvalo NOAA · <i style="background:#2bd48a"></i>bajo <i style="background:#e8e35a"></i>medio <i style="background:#ff5a6e"></i>alto · <span id="ovHora"></span></div>
   <div class="hoja" id="hoja" hidden>
