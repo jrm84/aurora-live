@@ -208,7 +208,7 @@ function iniciarMapa() {
         const ll = mapa.unproject(nw.add([(x + .5) * k, (y + .5) * k]), c.z), v = valNub(ll.lat, ll.lng);
         if (v == null) continue;
         const a = Math.max(0, Math.min(1, (v - 12) / 80)), w = a * a * (3 - 2 * a), g = 125 + 117 * w, o = (y * R + x) * 4;
-        d[o] = g; d[o + 1] = g + 6; d[o + 2] = g + 13; d[o + 3] = 235 * w;
+        d[o] = g; d[o + 1] = g + 6; d[o + 2] = g + 13; d[o + 3] = 200 * w;
       }
       pc.putImageData(img, 0, 0);
       const t = document.createElement('canvas'); t.width = s.x; t.height = s.y;
