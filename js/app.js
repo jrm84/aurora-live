@@ -164,7 +164,7 @@ function iniciarMapa() {
     }
   });
   capaOval = new Oval({ opacity: .85, zIndex: 300 });
-  cargarOvation().then(() => capaOval.addTo(mapa)).catch(() => $('#ovHora').textContent = 'óvalo no disponible');
+  cargarOvation().then(() => { if (document.querySelector('[data-capa=oval]').classList.contains('on')) capaOval.addTo(mapa) }).catch(() => $('#ovHora').textContent = 'óvalo no disponible');
   capaCams = L.layerGroup(S.cams.map(c => L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
     .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`))).addTo(mapa);
   // Estilo Windy: se calcula a 64×64 por tesela y el navegador lo suaviza al ampliar.
@@ -190,11 +190,20 @@ function iniciarMapa() {
   mapa.on('click', ev => nubes(ev.latlng.lat, ev.latlng.lng));
   setTimeout(() => mapa.invalidateSize(), 50);
 }
+// Óvalo y Nubes no se muestran a la vez (demasiados colores): al encender uno se apaga el otro; al apagar Nubes vuelve el óvalo.
+function ponerCapa(nombre, on) {
+  const b = document.querySelector(`[data-capa=${nombre}]`), capa = { oval: capaOval, cams: capaCams, nubes: capaNub }[nombre];
+  b.classList.toggle('on', on);
+  if (mapa && capa) on ? capa.addTo(mapa) : mapa.removeLayer(capa);
+  if (nombre === 'oval') $('#leyOv').hidden = !on;
+  if (nombre === 'nubes') { $('#nubPanel').hidden = !on; if (on) cargarNubesMapa() }
+}
 document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click', () => {
-  b.classList.toggle('on'); const capa = { oval: capaOval, cams: capaCams, nubes: capaNub }[b.dataset.capa];
-  if (!mapa || !capa) return; b.classList.contains('on') ? capa.addTo(mapa) : mapa.removeLayer(capa);
-  $('#leyOv').hidden = !document.querySelector('[data-capa=oval]').classList.contains('on');
-  if (b.dataset.capa === 'nubes') { $('#nubPanel').hidden = !b.classList.contains('on'); if (b.classList.contains('on')) cargarNubesMapa() }
+  const n = b.dataset.capa, on = !b.classList.contains('on');
+  if (n === 'nubes' && on) ponerCapa('oval', false);
+  if (n === 'oval' && on) ponerCapa('nubes', false);
+  ponerCapa(n, on);
+  if (n === 'nubes' && !on) ponerCapa('oval', true);
 }));
 
 /* Mapa de nubes: rejilla de ~16×16 puntos sobre lo que se ve, una sola petición a Open-Meteo (MET Nordic, con ECMWF fuera de Escandinavia).
