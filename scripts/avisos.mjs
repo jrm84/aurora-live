@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG } from '../js/modelo.mjs';
 
-const TOPIC = process.env.NTFY_TOPIC;
+const TOPIC = (process.env.NTFY_TOPIC || '').trim();
 const WEB = process.env.WEB_URL || 'https://jrm84.github.io/aurora-live/';
 const UA = { 'User-Agent': 'aurora-live/1.0 (personal non-commercial use)' };
 const get = async (u, tipo = 'json') => { const r = await fetch(u, { headers: UA }); if (!r.ok) throw new Error(`${r.status} ${u}`); return tipo === 'json' ? r.json() : r.text(); };
@@ -25,7 +25,9 @@ if (!lista.length) process.exit(0);
 if (!TOPIC) { console.log('Sin NTFY_TOPIC: no se envía nada'); process.exit(0) }
 
 // Qué se ha mandado ya (ntfy guarda los mensajes 12 h)
-const enviados = (await get(`https://ntfy.sh/${TOPIC}/json?poll=1&since=3h`, 'text')).split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(m => m.event === 'message');
+let enviados = [];
+try { enviados = (await get(`https://ntfy.sh/${encodeURIComponent(TOPIC)}/json?poll=1&since=3h`, 'text')).split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(m => m.event === 'message') }
+catch (e) { console.log('No se pudo leer el historial de ntfy:', e.message) }
 const ahora = Date.now() / 1000;
 // Solo el aviso más urgente que no se haya mandado hace poco
 for (const a of lista) {
