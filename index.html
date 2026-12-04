@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=9">
+<link rel="stylesheet" href="css/app.css?v=10">
 </head>
 <body>
 <header class="top">
@@ -35,14 +35,30 @@
   </div>
   <div class="avisobar" id="avisobar" hidden></div>
   <h2 class="sec">Viento solar en directo</h2>
+  <p class="mut sm" style="margin:-4px 0 10px">Toca un dato para ver su gráfica en detalle. En las gráficas, toca o arrastra el dedo para ver hora y valor.</p>
   <div class="tiles" id="tiles"></div>
-  <div class="card"><div class="ch"><b>Bz</b><span class="mut">últimas 3 h · rojo = sur (bueno)</span></div><svg class="spark" id="gBz"></svg></div>
-  <div class="card"><div class="ch"><b>Magnetómetro de Abisko</b><span class="mut">desviación nT · ≥50 = aurora encima</span></div><svg class="spark" id="gAbk"></svg></div>
-  <div class="card"><div class="ch"><b>Velocidad</b><span class="mut">km/s</span></div><svg class="spark" id="gVel"></svg></div>
+  <div class="card"><div class="ch"><b>Bz y Bt</b><button class="mas" data-k="imf">Ampliar ›</button></div><p class="leyg"><span><i style="background:#ff6b7d"></i>Bz sur (bueno)</span><span><i style="background:#eaf0fa"></i>Bz norte</span><span><i class="g"></i>Bt</span><span class="mut">últimas 3 h</span></p><div class="graf"><svg class="spark" id="gBz"></svg></div></div>
+  <div class="card"><div class="ch"><b>Magnetómetro de Abisko</b><button class="mas" data-k="abk">Ampliar ›</button></div><p class="leyg"><span class="mut">desviación en nT · más de ±50 = aurora encima</span></p><div class="graf"><svg class="spark" id="gAbk"></svg></div></div>
+  <div class="card"><div class="ch"><b>Velocidad</b><button class="mas" data-k="v">Ampliar ›</button></div><p class="leyg"><span class="mut">km/s · más de 500 = aurora más activa</span></p><div class="graf"><svg class="spark" id="gVel"></svg></div></div>
   <div class="card" id="kpCard"></div>
   <button class="btn" id="btnAvisos">Activar avisos en este móvil</button>
   <p class="nota">Datos: NOAA SWPC (satélite en L1, 1 min), magnetómetro ABK (INTERMAGNET/BGS). Probabilidad con nuestro modelo calibrado con 75.000 casos y las webcams de Laponia.</p>
 </section>
+
+<!-- DETALLE DE UN DATO -->
+<div class="det" id="det" hidden>
+  <div class="detfondo" id="detFondo"></div>
+  <div class="detcaja" role="dialog" aria-modal="true" aria-labelledby="detTit">
+    <button class="cerrar" id="detCerrar" aria-label="Cerrar">×</button>
+    <h3 id="detTit"></h3>
+    <div class="detval" id="detVal"></div>
+    <div class="seg rangos" id="detRango"><button data-h="1">1 h</button><button data-h="3">3 h</button><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24">24 h</button></div>
+    <p class="leyg" id="detLey"></p>
+    <div class="graf grande"><svg id="gDet"></svg></div>
+    <div class="detstats" id="detStats"></div>
+    <p class="mut sm" id="detTxt"></p>
+  </div>
+</div>
 
 <!-- MAPA -->
 <section class="vista" id="v-mapa">
@@ -117,6 +133,6 @@
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/app.js?v=9"></script>
+<script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

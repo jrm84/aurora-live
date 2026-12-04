@@ -64,7 +64,7 @@ export function estadoAbk(s) {
   let ext = h[0]; for (const o of h) if (Math.abs(o.x - base) > Math.abs(ext.x - base)) ext = o;
   let max10 = 0; for (const o of s) if (o.t >= ult.t - 600e3) max10 = Math.max(max10, Math.abs(o.x - base));
   return { t: ult.t, dx: Math.round(ult.x - base), max1h: Math.round(ext.x - base), max10: Math.round(max10),
-    serie: s.filter(o => o.t >= ult.t - 4 * 3600e3).map(o => ({ t: o.t, dx: o.x - base })) };
+    serie: s.filter(o => o.t >= ult.t - 24 * 3600e3).map(o => ({ t: o.t, dx: o.x - base })) };
 }
 
 const hora = t => parseInt(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Stockholm' }).format(t), 10) % 24;

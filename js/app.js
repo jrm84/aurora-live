@@ -1,4 +1,5 @@
 import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol } from './modelo.mjs';
+import { grafica } from './grafica.mjs';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -36,6 +37,7 @@ async function cargarKp() {
   S.kp = k[k.length - 1];
   const f = await getJ('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json');
   const ahora = Date.now();
+  S.kpF = f.map(r => ({ t: Date.parse(r.time_tag + 'Z'), kp: +r.kp, prev: r.observed === 'predicted' })).filter(r => !isNaN(r.t) && !isNaN(r.kp));
   S.kpMax24 = Math.max(...f.filter(r => { const t = Date.parse(r.time_tag + 'Z'); return t > ahora && t < ahora + 86400e3 }).map(r => +r.kp));
 }
 
@@ -61,50 +63,79 @@ function pintarAhora() {
   const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
   const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;
   const tiles = [
-    ['Bz', nf(bz), 'nT', bz <= -3 ? 'top' : bz < 0 ? 'bien' : 'mal'],
-    ['Bt', nf(u.bt), 'nT', u.bt >= 10 ? 'top' : ''],
-    ['Velocidad', nf(u.v, 0), 'km/s', u.v >= 500 ? 'top' : u.v >= 400 ? 'bien' : ''],
-    ['Densidad', nf(u.n), 'p/cm³', ''],
-    ['Llega en', fmtMin(e.retraso), '', ''],
-    ['Abisko', a ? nf(a.max10, 0) : '—', 'nT', a && a.max10 >= CONFIG.nTEncima ? 'top' : a && a.max10 >= 25 ? 'bien' : ''],
-    ['Kp', nf(kp), '', kp >= 4 ? 'top' : ''],
-    ['Kp máx 24 h', nf(S.kpMax24), 'prev.', S.kpMax24 >= 4 ? 'top' : ''],
+    ['Bz', nf(bz), 'nT', bz <= -3 ? 'top' : bz < 0 ? 'bien' : 'mal', 'imf'],
+    ['Bt', nf(u.bt), 'nT', u.bt >= 10 ? 'top' : '', 'imf'],
+    ['Velocidad', nf(u.v, 0), 'km/s', u.v >= 500 ? 'top' : u.v >= 400 ? 'bien' : '', 'v'],
+    ['Densidad', nf(u.n), 'p/cm³', '', 'n'],
+    ['Llega en', fmtMin(e.retraso), '', '', 'v'],
+    ['Abisko', a ? nf(a.max10, 0) : '—', 'nT', a && a.max10 >= CONFIG.nTEncima ? 'top' : a && a.max10 >= 25 ? 'bien' : '', 'abk'],
+    ['Kp', nf(kp), '', kp >= 4 ? 'top' : '', 'kp'],
+    ['Kp máx 24 h', nf(S.kpMax24), 'prev.', S.kpMax24 >= 4 ? 'top' : '', 'kp'],
   ];
-  $('#tiles').innerHTML = tiles.map(([l, v, un, c]) => `<div class="dato ${c}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span></div>`).join('');
-  const desde = Date.now() - 3 * 3600e3;
-  spark($('#gBz'), S.viento.filter(o => o.t >= desde).map(o => [o.t, o.bz]), { cero: true });
-  spark($('#gVel'), S.viento.filter(o => o.t >= desde && o.v != null).map(o => [o.t, o.v]), {});
-  spark($('#gAbk'), a ? a.serie.filter(o => o.t >= desde).map(o => [o.t, o.dx]) : [], { cero: true, umbral: CONFIG.nTEncima });
+  $('#tiles').innerHTML = tiles.map(([l, v, un, c, k]) => `<button class="dato ${c}" data-k="${k}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span></button>`).join('');
+  const t1 = Date.now(), t0 = t1 - 3 * 3600e3;
+  grafica($('#gBz'), { series: DET.imf.series(), t0, t1, cero: true });
+  grafica($('#gVel'), { series: DET.v.series(), t0, t1 });
+  grafica($('#gAbk'), { series: DET.abk.series(), t0, t1, cero: true, umbral: CONFIG.nTEncima });
+  if (!$('#det').hidden) abrirDet(detK);
   const sol = alturaSol(Date.now(), 68.35, 18.83);
   $('#kpCard').innerHTML = `<div class="ch"><b>Cielo en Abisko</b><span class="mut">sol a ${nf(sol, 0)}°</span></div><p class="sm" style="margin:6px 0 0">${sol < -12 ? 'Noche cerrada: buen momento.' : sol < CONFIG.oscuro ? 'Crepúsculo: ya se ve aurora fuerte.' : 'De día: la aurora no se ve aunque esté.'} Satélite ${esc(u.sat || '')}, dato de las ${hhmm(u.t)}.</p>`;
   const edad = (Date.now() - u.t) / 60000;
   $('#act').textContent = `Actualizado ${hhmm(S.t)}`; $('#act').classList.toggle('viejo', edad > 10);
 }
 
-function spark(svg, pts, { cero, umbral }) {
-  const W = svg.clientWidth || 320, H = svg.clientHeight || 96, p = 4;
-  if (pts.length < 2) { svg.innerHTML = `<text x="8" y="${H / 2}" fill="#8f9cb7" font-size="12">Sin datos</text>`; return }
-  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
-  let lo = Math.min(...pts.map(q => q[1])), hi = Math.max(...pts.map(q => q[1]));
-  if (cero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0) }
-  if (umbral) { hi = Math.max(hi, umbral); lo = Math.min(lo, -umbral) }
-  if (hi - lo < 1) { hi += .5; lo -= .5 }
-  const X = t => p + (W - 2 * p) * (t - t0) / (t1 - t0 || 1), Y = v => p + (H - 2 * p) * (hi - v) / (hi - lo);
-  const d = pts.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join('');
-  let g = '';
-  if (cero) {
-    const y0 = Y(0);
-    g += `<clipPath id="c${svg.id}"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath>`;
-    g += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="#ffffff22"/>`;
-    g += `<path d="${d}L${X(t1)},${y0}L${X(t0)},${y0}Z" fill="${svg.id === 'gAbk' ? '#2bd48a33' : '#ff6b7d44'}" clip-path="url(#c${svg.id})"/>`;
-  }
-  if (umbral) for (const u of [umbral, -umbral]) g += `<line x1="0" x2="${W}" y1="${Y(u)}" y2="${Y(u)}" stroke="#2bd48a55" stroke-dasharray="3 4"/>`;
-  g += `<path d="${d}" fill="none" stroke="${svg.id === 'gVel' ? '#e8e35a' : svg.id === 'gAbk' ? '#2bd48a' : '#eaf0fa'}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  const ult = pts[pts.length - 1];
-  g += `<text x="${W - 4}" y="12" fill="#8f9cb7" font-size="11" text-anchor="end">${nf(hi, 0)}</text><text x="${W - 4}" y="${H - 4}" fill="#8f9cb7" font-size="11" text-anchor="end">${nf(lo, 0)}</text>`;
-  g += `<circle cx="${X(ult[0])}" cy="${Y(ult[1])}" r="3" fill="#2bd48a"/>`;
-  svg.innerHTML = g;
+/* ---------- detalle de cada dato (tocar un recuadro) ---------- */
+const kpColor = v => v >= 5 ? '#ff5a6e' : v >= 4 ? '#e8e35a' : '#2bd48a';
+const serieV = k => S.viento.filter(o => o[k] != null).map(o => [o.t, o[k]]);
+const DET = {
+  imf: { tit: 'Campo magnético: Bz y Bt', un: 'nT', cero: true,
+    series: () => [{ pts: serieV('bt'), nombre: 'Bt', un: 'nT', dec: 1, color: '#eaf0fa', guion: true }, { pts: serieV('bz'), nombre: 'Bz', un: 'nT', dec: 1, color: '#eaf0fa', sur: true }],
+    ley: '<span><i style="background:#ff6b7d"></i>Bz sur (bueno)</span><span><i style="background:#eaf0fa"></i>Bz norte</span><span><i class="g"></i>Bt (fuerza total)</span>',
+    val: () => { const u = S.viento.at(-1); return `Bz ${nf(u?.bz)}<span>nT · Bt ${nf(u?.bt)} nT</span>` },
+    stat: 'Bz', txt: 'Bz negativo (hacia el sur, en rojo) es lo que más enciende la aurora; si se mantiene por debajo de −3 nT durante 30 min o más, suele haber aurora en Laponia. Bt es la fuerza total del campo: cuanto más alto, más fuerte puede ser la aurora cuando Bz gira al sur. Lo que ves aquí llega a la Tierra con el retraso de «Llega en».' },
+  v: { tit: 'Velocidad del viento solar', un: 'km/s',
+    series: () => [{ pts: serieV('v'), nombre: 'Velocidad', un: 'km/s', dec: 0, color: '#e8e35a' }],
+    val: () => `${nf(S.viento.at(-1)?.v, 0)}<span>km/s · llega en ${S.e ? fmtMin(S.e.retraso) : '—'}</span>`,
+    txt: 'Más de 400 km/s ayuda y más de 500 km/s da auroras más activas. Cuanto más rápido, antes llega a la Tierra lo que mide el satélite: unas 2 h 20 min por debajo de 400 km/s y 1 h 30 min por encima de 500 km/s.' },
+  n: { tit: 'Densidad del viento solar', un: 'p/cm³',
+    series: () => [{ pts: serieV('n'), nombre: 'Densidad', un: 'p/cm³', dec: 1, color: '#5ab0ff' }],
+    val: () => `${nf(S.viento.at(-1)?.n)}<span>partículas/cm³</span>`,
+    txt: 'Una densidad alta (más de 10) junto con Bz al sur intensifica la aurora. Un salto brusco de densidad y velocidad suele marcar la llegada de una eyección (CME).' },
+  abk: { tit: 'Magnetómetro de Abisko', un: 'nT', cero: true, umbral: CONFIG.nTEncima,
+    series: () => S.abk ? [{ pts: S.abk.serie.map(o => [o.t, o.dx]), nombre: 'Desviación', un: 'nT', dec: 0, color: '#2bd48a' }] : [],
+    val: () => S.abk ? `${nf(S.abk.dx, 0)}<span>nT ahora · máx. 10 min ${nf(S.abk.max10, 0)} nT</span>` : '—',
+    txt: 'Mide cuánto se aparta el campo magnético en Abisko de lo normal. Si pasa de ±50 nT (líneas verdes), la aurora está encima de Laponia; más de ±150 nT, muy fuerte. Es la confirmación de que «ha llegado».' },
+  kp: { tit: 'Índice Kp', un: '', sinRango: true,
+    series: () => [{ pts: (S.kpF || []).map(r => [r.t, r.kp]), nombre: 'Kp', dec: 2, barras: 3 * 3600e3, colorDe: kpColor, futuro: (S.kpF || []).find(r => r.prev)?.t }],
+    ley: '<span><i style="background:#2bd48a"></i>&lt; 4</span><span><i style="background:#e8e35a"></i>4–5</span><span><i style="background:#ff5a6e"></i>≥ 5</span><span class="mut">más claro = previsión</span>',
+    val: () => `${nf(S.kp ? +S.kp.Kp : null)}<span>máx. previsto 24 h ${nf(S.kpMax24)}</span>`,
+    txt: 'Actividad geomagnética global en bloques de 3 horas (0 a 9). En Laponia hemos visto aurora incluso con Kp 1–2: allí importa más Bz y el magnetómetro. Kp 4 o más suele traer aurora fuerte en todo el norte. Va con retraso: es un resumen, no un aviso.' },
+};
+let detK = 'imf', detH = +(ls.get('detH') || 3);
+function abrirDet(k) {
+  const D = DET[k]; if (!D) return; detK = k;
+  $('#det').hidden = false; document.body.style.overflow = 'hidden';
+  $('#detTit').textContent = D.tit; $('#detVal').innerHTML = D.val();
+  $('#detLey').innerHTML = D.ley || ''; $('#detRango').hidden = !!D.sinRango;
+  document.querySelectorAll('#detRango button').forEach(b => b.classList.toggle('on', +b.dataset.h === detH));
+  const ahora = Date.now(), series = D.series();
+  const [t0, t1] = D.sinRango ? [ahora - 48 * 3600e3, ahora + 48 * 3600e3] : [ahora - detH * 3600e3, ahora];
+  grafica($('#gDet'), { series, t0, t1, cero: D.cero, umbral: D.umbral, min: k === 'kp' ? 0 : undefined, ahora: D.sinRango ? ahora : undefined });
+  // mín / máx / media de la serie principal en el rango
+  const s = series.find(x => x.nombre === D.stat) || series[series.length - 1];
+  const v = s ? s.pts.filter(p => p[0] >= t0 && p[0] <= Math.min(t1, ahora)).map(p => p[1]) : [];
+  const st = v.length ? [['Mínimo', Math.min(...v)], ['Máximo', Math.max(...v)], ['Media', v.reduce((a, b) => a + b, 0) / v.length]] : [];
+  let extra = '';
+  if (k === 'imf' && v.length) { const sur = v.filter(x => x < 0).length; extra = `<p class="sm" style="margin:6px 0 0">Bz al sur el <b>${Math.round(100 * sur / v.length)} %</b> del tiempo en ${D.sinRango ? 'el rango' : 'las últimas ' + detH + ' h'}.</p>` }
+  $('#detStats').innerHTML = st.map(([l, x]) => `<div><small>${l}${s.nombre === 'Bz' ? ' Bz' : ''}</small><b>${nf(x, s.dec ?? 1)}</b> <span class="mut sm">${s.un || ''}</span></div>`).join('');
+  $('#detTxt').innerHTML = esc(D.txt) + extra;
 }
+function cerrarDet() { $('#det').hidden = true; document.body.style.overflow = '' }
+$('#tiles').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) abrirDet(b.dataset.k) });
+document.querySelectorAll('.mas').forEach(b => b.addEventListener('click', () => abrirDet(b.dataset.k)));
+document.querySelectorAll('#detRango button').forEach(b => b.addEventListener('click', () => { detH = +b.dataset.h; ls.set('detH', detH); abrirDet(detK) }));
+$('#detCerrar').addEventListener('click', cerrarDet); $('#detFondo').addEventListener('click', cerrarDet);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#det').hidden) cerrarDet() });
 
 /* ---------- avisos con la web abierta ---------- */
 async function comprobarAvisos() {
