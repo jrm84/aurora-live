@@ -248,8 +248,9 @@ pintarTipo();
 document.querySelectorAll('#nubTipo button').forEach(b => b.addEventListener('click', () => { nubTipo = b.dataset.t; ls.set('nubTipo', nubTipo); pintarTipo(); capaNub && capaNub.redraw() }));
 const horaNub = () => Math.floor(Date.now() / 3600e3) * 3600e3 + nubH * 3600e3;
 // valor de una rejilla en (la, lo): undefined si queda fuera; bilineal repartiendo el peso si falta algún punto
-// Interpolación bicúbica (Catmull-Rom) para que las nubes salgan suaves como en Windy; si falta algún punto, bilineal repartiendo el peso.
-const cub = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+// B-spline cúbica: suaviza (no pasa exactamente por cada punto), así una rejilla de 20 km no se ve a cuadros
+// y las nubes salen con formas redondeadas como en Windy. Si falta algún punto, bilineal repartiendo el peso.
+const cub = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t, u = 1 - t; return (u * u * u * p0 + (3 * t3 - 6 * t2 + 4) * p1 + (-3 * t3 + 3 * t2 + 3 * t + 1) * p2 + t3 * p3) / 6 };
 function enRejilla(G, la, lo, dato) {
   const fy = (la - G.la0) / G.dla, fx = (lo - G.lo0) / G.dlo;
   if (fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return undefined;
