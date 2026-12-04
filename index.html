@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <header class="top">
@@ -75,7 +75,7 @@
     </div>
     <div class="ch"><b>Previsión</b><span id="nubHora">cargando…</span></div>
     <input type="range" id="nubT" min="0" max="12" value="0" step="1" aria-label="Hora de la previsión de nubes">
-    <div class="nubley"><span class="grad"></span><span class="mut">despejado → cubierto · MET Nordic</span></div>
+    <div class="nubley"><span class="grad"></span><span class="mut">despejado → cubierto</span></div><p class="mut" id="nubFuente" style="font-size:11px;margin:4px 0 0">MET Nordic</p>
   </div>
   <div class="ley flot2" id="leyOv">Óvalo NOAA · <i style="background:#2bd48a"></i>bajo <i style="background:#e8e35a"></i>medio <i style="background:#ff5a6e"></i>alto · <span id="ovHora"></span></div>
   <div class="hoja" id="hoja" hidden>
@@ -133,6 +133,6 @@
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/app.js?v=11"></script>
+<script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

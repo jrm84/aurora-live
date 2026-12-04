@@ -237,34 +237,67 @@ document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click'
   if (n === 'nubes' && !on) ponerCapa('oval', true);
 }));
 
-/* Mapa de nubes: rejilla de ~16×16 puntos sobre lo que se ve, una sola petición a Open-Meteo (MET Nordic, con ECMWF fuera de Escandinavia).
-   Se pinta suave (bilineal) y se puede mover la hora. Se vuelve a pedir solo si sales de la zona cargada o cambias mucho el zoom. */
-let capaNub = null, NB = null, nubTimer = null, nubH = 0, nubPidiendo = false, nubTipo = ls.get('nubTipo') || 'bm';
+/* Mapa de nubes (MET Nordic):
+   1) Rejilla fina (~20 km) de Laponia y el norte de Noruega, que genera GitHub Actions 4 veces al día (rama "nubes"): carga al instante.
+   2) Fuera de esa zona, una rejilla gruesa de 15×15 puntos sobre lo que se ve, pedida en directo a Open-Meteo.
+   Se pinta suave (bilineal); la barra elige la hora (0 = hora actual). */
+const URL_FINA = 'https://raw.githubusercontent.com/jrm84/aurora-live/nubes/nubes.json';
+let capaNub = null, NB = null, FN = null, fnCargada = 0, nubTimer = null, nubH = 0, nubPidiendo = false, nubTipo = ls.get('nubTipo') || 'bm';
 const pintarTipo = () => document.querySelectorAll('#nubTipo button').forEach(b => b.classList.toggle('on', b.dataset.t === nubTipo));
 pintarTipo();
 document.querySelectorAll('#nubTipo button').forEach(b => b.addEventListener('click', () => { nubTipo = b.dataset.t; ls.set('nubTipo', nubTipo); pintarTipo(); capaNub && capaNub.redraw() }));
-function valNub(la, lo) {
-  if (!NB) return null;
-  const fy = (la - NB.la0) / NB.dla, fx = (lo - NB.lo0) / NB.dlo;
-  if (fx < 0 || fy < 0 || fx > NB.nx - 1 || fy > NB.ny - 1) return null;
-  const x0 = Math.min(NB.nx - 2, Math.floor(fx)), y0 = Math.min(NB.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0, g = NB.v[nubTipo][nubH];
-  const q = (x, y) => g[y * NB.nx + x];
-  // bilineal; si falta algún punto, se reparte el peso entre los que hay (sin escalones)
-  const c = [q(x0, y0), q(x0 + 1, y0), q(x0, y0 + 1), q(x0 + 1, y0 + 1)], w = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay];
+const horaNub = () => Math.floor(Date.now() / 3600e3) * 3600e3 + nubH * 3600e3;
+// valor de una rejilla en (la, lo): undefined si queda fuera; bilineal repartiendo el peso si falta algún punto
+function enRejilla(G, la, lo, dato) {
+  const fy = (la - G.la0) / G.dla, fx = (lo - G.lo0) / G.dlo;
+  if (fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return undefined;
+  const x0 = Math.min(G.nx - 2, Math.floor(fx)), y0 = Math.min(G.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0;
+  const c = [dato(y0 * G.nx + x0), dato(y0 * G.nx + x0 + 1), dato((y0 + 1) * G.nx + x0), dato((y0 + 1) * G.nx + x0 + 1)], w = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay];
   let s = 0, sw = 0; for (let i = 0; i < 4; i++) if (c[i] != null) { s += c[i] * w[i]; sw += w[i] }
   return sw > .05 ? s / sw : null;
 }
+function valNub(la, lo) {
+  const T = horaNub();
+  if (FN) {
+    const h = Math.round((T - FN.t0) / 3600e3);
+    if (h >= 0 && h < FN.nh) {
+      const n = FN.ny * FN.nx, o = h * n, nul = x => x === 255 ? null : x;
+      const v = enRejilla(FN, la, lo, i => {
+        const b = nul(FN.b[o + i]), m = nul(FN.m[o + i]), t = nul(FN.t[o + i]);
+        return nubTipo === 'b' ? b : nubTipo === 'm' ? m : nubTipo === 't' ? t : b == null && m == null ? t : Math.min(100, (b ?? 0) + (m ?? 0));
+      });
+      if (v !== undefined) return v;
+    }
+  }
+  if (!NB) return null;
+  const k = Math.round((T - NB.horas[0]) / 3600e3), g = NB.v[nubTipo][k];
+  return g ? enRejilla(NB, la, lo, i => g[i]) ?? null : null;
+}
+async function cargarFina() {
+  if (FN && Date.now() - fnCargada < 30 * 60e3) return;
+  try {
+    const j = await getJ(URL_FINA + '?h=' + Math.floor(Date.now() / 600e3));
+    const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    if (Date.now() - Date.parse(j.gen) > 30 * 3600e3) throw new Error('rejilla vieja');
+    FN = { ...j, b: dec(j.b), m: dec(j.m), t: dec(j.t) }; fnCargada = Date.now();
+    $('#nubFuente').textContent = `MET Nordic · Laponia cada 20 km (de las ${hhmm(Date.parse(j.gen))})`;
+  } catch (e) { console.warn('rejilla fina', e) }
+}
+const dentroFina = b => FN && b.getSouth() >= FN.la0 && b.getNorth() <= FN.la0 + FN.dla * (FN.ny - 1) && b.getWest() >= FN.lo0 && b.getEast() <= FN.lo0 + FN.dlo * (FN.nx - 1);
 async function cargarNubesMapa() {
   if (!mapa || nubPidiendo) return;
-  const b = mapa.getBounds(), z = mapa.getZoom();
-  if (NB && NB.z === z && b.getSouth() >= NB.la0 && b.getNorth() <= NB.la0 + NB.dla * (NB.ny - 1) && b.getWest() >= NB.lo0 && b.getEast() <= NB.lo0 + NB.dlo * (NB.nx - 1)) return;
-  const p = b.pad(.25), N = 15;
-  const la0 = Math.max(-80, p.getSouth()), la1 = Math.min(85, p.getNorth());
-  let lo0 = p.getWest(), lo1 = p.getEast(); if (lo1 - lo0 > 359) { lo0 = -180; lo1 = 179 }
-  const dla = (la1 - la0) / (N - 1), dlo = (lo1 - lo0) / (N - 1), las = [], los = [];
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { las.push((la0 + j * dla).toFixed(2)); los.push((((lo0 + i * dlo + 540) % 360) - 180).toFixed(2)) }
-  nubPidiendo = true; $('#nubHora').textContent = 'cargando…';
+  nubPidiendo = true;
   try {
+    await cargarFina(); pintarHoraNub(); capaNub.redraw();
+    const b = mapa.getBounds(), z = mapa.getZoom();
+    if (dentroFina(b)) return;
+    if (NB && NB.z === z && b.getSouth() >= NB.la0 && b.getNorth() <= NB.la0 + NB.dla * (NB.ny - 1) && b.getWest() >= NB.lo0 && b.getEast() <= NB.lo0 + NB.dlo * (NB.nx - 1)) return;
+    const p = b.pad(.25), N = 15;
+    const la0 = Math.max(-80, p.getSouth()), la1 = Math.min(85, p.getNorth());
+    let lo0 = p.getWest(), lo1 = p.getEast(); if (lo1 - lo0 > 359) { lo0 = -180; lo1 = 179 }
+    const dla = (la1 - la0) / (N - 1), dlo = (lo1 - lo0) / (N - 1), las = [], los = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { las.push((la0 + j * dla).toFixed(2)); los.push((((lo0 + i * dlo + 540) % 360) - 180).toFixed(2)) }
+    $('#nubHora').textContent = FN ? $('#nubHora').textContent + ' · cargando resto…' : 'cargando…';
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${las.join(',')}&longitude=${los.join(',')}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid&models=metno_seamless&forecast_hours=14&timezone=GMT`;
     let r = await getJ(u); if (!Array.isArray(r)) r = [r];
     const tiempos = r[0].hourly.time.map(t => Date.parse(t + 'Z')), i0 = Math.max(0, tiempos.findIndex(t => t > Date.now() - 3600e3));
@@ -277,12 +310,11 @@ async function cargarNubesMapa() {
       bm: serie((h, i) => { const b2 = h.cloud_cover_low?.[i], m = h.cloud_cover_mid?.[i]; return b2 == null && m == null ? h.cloud_cover?.[i] ?? null : Math.min(100, (b2 ?? 0) + (m ?? 0)) }),
     };
     NB = { la0, lo0, dla, dlo, nx: N, ny: N, z, v, horas };
-    $('#nubT').max = horas.length - 1; nubH = Math.min(nubH, horas.length - 1); $('#nubT').value = nubH;
     pintarHoraNub(); capaNub.redraw();
-  } catch (e) { console.warn('nubes', e); $('#nubHora').textContent = 'no disponible, mueve el mapa para reintentar' }
+  } catch (e) { console.warn('nubes', e); if (!FN) $('#nubHora').textContent = 'no disponible, mueve el mapa para reintentar'; else pintarHoraNub() }
   finally { nubPidiendo = false }
 }
-function pintarHoraNub() { if (!NB) return; const t = NB.horas[nubH]; $('#nubHora').textContent = `${hhmm(t)} · ${nubH === 0 ? 'ahora' : '+' + nubH + ' h'}` }
+function pintarHoraNub() { $('#nubHora').textContent = `${hhmm(horaNub())} · ${nubH === 0 ? 'ahora' : '+' + nubH + ' h'}` }
 $('#nubT').addEventListener('input', e => { nubH = +e.target.value; pintarHoraNub(); capaNub && capaNub.redraw() });
 $('#btnYo').addEventListener('click', () => {
   if (!navigator.geolocation) return;
