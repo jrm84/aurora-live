@@ -209,9 +209,10 @@ function valNub(la, lo) {
   if (fx < 0 || fy < 0 || fx > NB.nx - 1 || fy > NB.ny - 1) return null;
   const x0 = Math.min(NB.nx - 2, Math.floor(fx)), y0 = Math.min(NB.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0, g = NB.v[nubTipo][nubH];
   const q = (x, y) => g[y * NB.nx + x];
-  const c = [q(x0, y0), q(x0 + 1, y0), q(x0, y0 + 1), q(x0 + 1, y0 + 1)];
-  if (c.some(v => v == null)) return c.find(v => v != null) ?? null;
-  return c[0] * (1 - ax) * (1 - ay) + c[1] * ax * (1 - ay) + c[2] * (1 - ax) * ay + c[3] * ax * ay;
+  // bilineal; si falta algún punto, se reparte el peso entre los que hay (sin escalones)
+  const c = [q(x0, y0), q(x0 + 1, y0), q(x0, y0 + 1), q(x0 + 1, y0 + 1)], w = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay];
+  let s = 0, sw = 0; for (let i = 0; i < 4; i++) if (c[i] != null) { s += c[i] * w[i]; sw += w[i] }
+  return sw > .05 ? s / sw : null;
 }
 async function cargarNubesMapa() {
   if (!mapa || nubPidiendo) return;
