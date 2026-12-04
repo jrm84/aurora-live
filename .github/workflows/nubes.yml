@@ -1,0 +1,26 @@
+# Rejilla fina de nubes para el mapa: 4 veces al día se guarda en la rama "nubes" (sin historial, se sobrescribe).
+name: Nubes
+on:
+  schedule:
+    - cron: '20 5,11,15,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: nubes
+jobs:
+  nubes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/nubes.mjs
+      - name: Publicar en la rama nubes
+        run: |
+          cd salida
+          git init -q -b nubes
+          git add nubes.json
+          git -c user.name="aurora-live-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Nubes $(date -u +%FT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" nubes
