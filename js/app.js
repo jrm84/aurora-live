@@ -248,15 +248,34 @@ pintarTipo();
 document.querySelectorAll('#nubTipo button').forEach(b => b.addEventListener('click', () => { nubTipo = b.dataset.t; ls.set('nubTipo', nubTipo); pintarTipo(); capaNub && capaNub.redraw() }));
 const horaNub = () => Math.floor(Date.now() / 3600e3) * 3600e3 + nubH * 3600e3;
 // valor de una rejilla en (la, lo): undefined si queda fuera; bilineal repartiendo el peso si falta algún punto
+// Interpolación bicúbica (Catmull-Rom) para que las nubes salgan suaves como en Windy; si falta algún punto, bilineal repartiendo el peso.
+const cub = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
 function enRejilla(G, la, lo, dato) {
   const fy = (la - G.la0) / G.dla, fx = (lo - G.lo0) / G.dlo;
   if (fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return undefined;
   const x0 = Math.min(G.nx - 2, Math.floor(fx)), y0 = Math.min(G.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0;
-  const c = [dato(y0 * G.nx + x0), dato(y0 * G.nx + x0 + 1), dato((y0 + 1) * G.nx + x0), dato((y0 + 1) * G.nx + x0 + 1)], w = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay];
+  const cx = i => Math.max(0, Math.min(G.nx - 1, i)), cy = j => Math.max(0, Math.min(G.ny - 1, j));
+  const filas = [];
+  for (let j = -1; j <= 2; j++) { const f = []; for (let i = -1; i <= 2; i++) f.push(dato(cy(y0 + j) * G.nx + cx(x0 + i))); filas.push(f) }
+  if (filas.every(f => f.every(v => v != null))) return Math.max(0, Math.min(100, cub(...filas.map(f => cub(...f, ax)), ay)));
+  const c = [filas[1][1], filas[1][2], filas[2][1], filas[2][2]], w = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay];
   let s = 0, sw = 0; for (let i = 0; i < 4; i++) if (c[i] != null) { s += c[i] * w[i]; sw += w[i] }
   return sw > .05 ? s / sw : null;
 }
+// distancia (en celdas) al borde de la rejilla, para fundir la fina con la gruesa sin cortes
+const bordeRej = (G, la, lo) => { const fy = (la - G.la0) / G.dla, fx = (lo - G.lo0) / G.dlo; return Math.min(fx, G.nx - 1 - fx, fy, G.ny - 1 - fy) };
 function valNub(la, lo) {
+  const vf = valFina(la, lo), vg = valGruesa(la, lo);
+  if (vf === undefined) return vg;
+  const k = Math.min(1, bordeRej(FN, la, lo) / 4);   // las 4 últimas celdas se funden con la rejilla gruesa
+  return k >= 1 || vg == null || vf == null ? vf ?? vg : vf * k + vg * (1 - k);
+}
+function valGruesa(la, lo) {
+  if (!NB) return null;
+  const k = Math.round((horaNub() - NB.horas[0]) / 3600e3), g = NB.v[nubTipo][k];
+  return g ? enRejilla(NB, la, lo, i => g[i]) ?? null : null;
+}
+function valFina(la, lo) {
   const T = horaNub();
   if (FN) {
     const h = Math.round((T - FN.t0) / 3600e3);
@@ -266,12 +285,10 @@ function valNub(la, lo) {
         const b = nul(FN.b[o + i]), m = nul(FN.m[o + i]), t = nul(FN.t[o + i]);
         return nubTipo === 'b' ? b : nubTipo === 'm' ? m : nubTipo === 't' ? t : b == null && m == null ? t : Math.min(100, (b ?? 0) + (m ?? 0));
       });
-      if (v !== undefined) return v;
+      return v;
     }
   }
-  if (!NB) return null;
-  const k = Math.round((T - NB.horas[0]) / 3600e3), g = NB.v[nubTipo][k];
-  return g ? enRejilla(NB, la, lo, i => g[i]) ?? null : null;
+  return undefined;
 }
 async function cargarFina() {
   if (FN && Date.now() - fnCargada < 30 * 60e3) return;

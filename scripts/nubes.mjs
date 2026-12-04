@@ -3,7 +3,7 @@
 // en tandas para respetar su límite por minuto, y escribe un JSON compacto (bytes 0-100, 255 = sin dato, en base64).
 import { writeFile, mkdir } from 'node:fs/promises';
 
-const R = { la0: 66.0, la1: 71.2, dla: 0.2, lo0: 12.0, lo1: 30.4, dlo: 0.4 };
+const R = { la0: 65.6, la1: 71.6, dla: 0.2, lo0: 10.0, lo1: 31.6, dlo: 0.4 };
 const HORAS = 24, TANDA = 150, PAUSA = 20000;
 const UA = { 'User-Agent': 'aurora-live/1.0 (personal non-commercial use)' };
 const ny = Math.round((R.la1 - R.la0) / R.dla) + 1, nx = Math.round((R.lo1 - R.lo0) / R.dlo) + 1;
