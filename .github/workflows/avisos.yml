@@ -1,0 +1,23 @@
+name: Avisos de aurora
+# Cada 10 min de 14:00 a 06:59 UTC (tarde y noche en Laponia). Manda la notificación a ntfy si toca.
+on:
+  schedule:
+    - cron: '*/10 0-6,14-23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/avisos.mjs
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

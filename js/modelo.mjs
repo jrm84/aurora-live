@@ -1,0 +1,138 @@
+// Modelo de aurora compartido por la web y por la tarea de avisos (GitHub Actions).
+// Calibrado con el proyecto de estadísticas (webcams de Laponia + magnetómetro ABK, nov-dic 2026).
+// Todo en funciones puras: recibe datos, devuelve números. Sin DOM ni red.
+
+export const ABISKO = { lat: 68.35, lng: 18.83 };
+
+// Ajustes que se pueden tocar sin cambiar la lógica.
+export const CONFIG = {
+  // Minutos desde que el satélite (L1) mide un dato hasta que la aurora responde, según la velocidad.
+  // Medido en nuestras pasadas: <400 km/s ~2h20, 400-500 ~2h, >500 ~1h30.
+  retraso: v => (v == null ? 120 : v < 400 ? 140 : v < 500 ? 120 : 90),
+  nTEncima: 50,        // |dx| del magnetómetro de Abisko a partir del que las cámaras ya ven aurora
+  nTFuerte: 150,
+  oscuro: -6,          // altura del sol (grados) por debajo de la cual se ve la aurora
+  aviso: { ahora: 60, h30: 75, h60: 75, h120: 80 },   // umbrales de aviso push
+  repetir: { ahora: 45, h30: 90, h60: 90, h120: 120 }, // minutos sin repetir el mismo aviso
+};
+
+export function newell(v, by, bz) {
+  const bt = Math.hypot(by, bz), th = Math.atan2(by, bz);
+  return Math.pow(v, 4 / 3) * Math.pow(bt, 2 / 3) * Math.pow(Math.abs(Math.sin(th / 2)), 8 / 3) / 1000;
+}
+
+// Une las series de 1 minuto de NOAA RTSW (mag + plasma) en una lista ordenada por tiempo.
+export function unirViento(mag, wind) {
+  const vel = new Map();
+  for (const r of wind) if (r.active && r.proton_speed != null) vel.set(r.time_tag, { v: +r.proton_speed, n: r.proton_density == null ? null : +r.proton_density });
+  const out = [];
+  for (const r of mag) {
+    if (!r.active || r.bz_gsm == null) continue;
+    const w = vel.get(r.time_tag);
+    out.push({ t: Date.parse(r.time_tag + 'Z'), bt: +r.bt, bz: +r.bz_gsm, by: r.by_gsm == null ? null : +r.by_gsm, v: w ? w.v : null, n: w ? w.n : null, sat: r.source });
+  }
+  out.sort((a, b) => a.t - b.t);
+  let lv = null, ln = null;
+  for (const o of out) {
+    if (o.v != null) { lv = o.v; ln = o.n } else { o.v = lv; o.n = ln }
+    o.ne = o.v != null && o.by != null ? newell(o.v, o.by, o.bz) : null;
+  }
+  return out;
+}
+
+export function media(serie, t0, t1, k) {
+  let s = 0, n = 0;
+  for (const o of serie) if (o.t >= t0 && o.t <= t1 && o[k] != null) { s += o[k]; n++ }
+  return { m: n ? s / n : null, n };
+}
+
+// Magnetómetro de Abisko (INTERMAGNET, formato IAGA-2002 de BGS).
+export function parseIaga(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    if (!/^\d{4}-/.test(l)) continue;
+    const c = l.trim().split(/\s+/), x = +c[3];
+    if (!(x < 90000)) continue;
+    out.push({ t: Date.parse(c[0] + 'T' + c[1].slice(0, 8) + 'Z'), x });
+  }
+  return out;
+}
+export function estadoAbk(s) {
+  if (s.length < 600) return null;
+  const xs = s.map(o => o.x).sort((a, b) => a - b), base = xs[Math.floor(xs.length / 2)];
+  const ult = s[s.length - 1], h = s.filter(o => o.t >= ult.t - 3600e3);
+  let ext = h[0]; for (const o of h) if (Math.abs(o.x - base) > Math.abs(ext.x - base)) ext = o;
+  let max10 = 0; for (const o of s) if (o.t >= ult.t - 600e3) max10 = Math.max(max10, Math.abs(o.x - base));
+  return { t: ult.t, dx: Math.round(ult.x - base), max1h: Math.round(ext.x - base), max10: Math.round(max10),
+    serie: s.filter(o => o.t >= ult.t - 4 * 3600e3).map(o => ({ t: o.t, dx: o.x - base })) };
+}
+
+const hora = t => parseInt(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Stockholm' }).format(t), 10) % 24;
+
+// Tabla v3.1 (Newell medio 2 h x actividad ABK x franja horaria x tendencia), 75.221 casos OMNI+ABK 2023-2025.
+export function pTabla(T, newell2h, abkMax1h, abkAhora, h) {
+  const ia = abkMax1h == null ? -1 : (a => a < 25 ? 0 : a < 50 ? 1 : a < 100 ? 2 : 3)(Math.abs(abkMax1h));
+  const ih = h >= 16 && h <= 18 ? 0 : h >= 19 && h <= 21 ? 1 : (h >= 22 || h === 0) ? 2 : 3;
+  let ib = 0; while (ib < 7 && newell2h > T.cortes[ib]) ib++;
+  const rT = abkAhora != null && abkMax1h ? Math.abs(abkAhora) / Math.abs(abkMax1h) : null;
+  const irs = ia === 0 ? [2] : rT != null ? [rT < 0.35 ? 0 : rT < 0.7 ? 1 : 2] : [0, 1, 2];
+  const js = ia >= 0 ? [ia] : [0, 1, 2, 3];
+  let n = 0, s = 0;
+  for (const j of js) for (const r of irs) { n += T.n[ib][j][ih][r]; s += T.si[ib][j][ih][r] }
+  if (n < 30) { n = 0; s = 0; for (const j of js) for (let x = 0; x < 4; x++) for (const r of irs) { n += T.n[ib][j][x][r]; s += T.si[ib][j][x][r] } }
+  return n ? Math.round(100 * s / n) : null;
+}
+
+// Probabilidad para dentro de 30, 60 y 120 min: usa el viento solar que llegará en ese momento
+// (medido en L1 hace "retraso - h" minutos). Si aún no se ha medido, usa lo último.
+export function horizontes(T, viento, abk, ahora = Date.now()) {
+  const ult = viento.length ? viento[viento.length - 1] : null;
+  const v = ult ? ult.v : null, ret = CONFIG.retraso(v);
+  return [30, 60, 120].map(h => {
+    const tParcela = ahora + (h - ret) * 60e3, tUlt = ult ? ult.t : ahora;
+    const tRef = Math.min(tParcela, tUlt);
+    const nw = media(viento, tRef - 120 * 60e3, tRef, 'ne'), bz = media(viento, tRef - 30 * 60e3, tRef, 'bz');
+    const p = nw.n >= 40 ? pTabla(T, nw.m, abk ? abk.max1h : null, abk ? abk.dx : null, hora(ahora + h * 60e3)) : null;
+    return { h, p, medido: tParcela <= tUlt, bz: bz.m, newell: nw.m, oscuro: alturaSol(ahora + h * 60e3, ABISKO.lat, ABISKO.lng) < CONFIG.oscuro };
+  });
+}
+
+export function alturaSol(ms, lat, lng) {
+  const d = (ms - 946728000000) / 86400000, r = Math.PI / 180;
+  const g = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = (23.439 - 0.00000036 * d) * r;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24;
+  const ha = (gmst * 15 + lng) * r - ra, la = lat * r;
+  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / r;
+}
+
+// Estado global: nivel 0-4 y textos. Lo usan la portada y los avisos.
+export function estado(T, viento, abk, ahora = Date.now()) {
+  const hz = horizontes(T, viento, abk, ahora), ult = viento[viento.length - 1] || null;
+  const oscuro = alturaSol(ahora, ABISKO.lat, ABISKO.lng) < CONFIG.oscuro;
+  const encima = abk && abk.max10 >= CONFIG.nTEncima;
+  const pmax = Math.max(...hz.map(x => x.p ?? 0));
+  let nivel = pmax >= 80 ? 3 : pmax >= 55 ? 2 : pmax >= 30 ? 1 : 0;
+  if (encima) nivel = 4;
+  const retraso = CONFIG.retraso(ult ? ult.v : null);
+  const titulo = encima ? (abk.max10 >= CONFIG.nTFuerte ? 'Aurora fuerte sobre Abisko' : 'Aurora sobre Abisko ahora')
+    : ['Calma', 'Posible más tarde', 'Probable', 'Muy probable'][nivel];
+  const sub = encima ? `El magnetómetro marca ${abk.max10} nT. ${oscuro ? 'Mira al norte.' : 'Aún es de día allí.'}`
+    : !oscuro ? 'Aún es de día en Laponia: cuenta lo de las próximas horas.'
+    : nivel >= 2 ? `Lo que mide ahora el satélite llega en unas ${fmtMin(retraso)}.` : 'El viento solar no empuja ahora mismo.';
+  return { hz, nivel, titulo, sub, oscuro, encima, retraso, ult };
+}
+export const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
+
+// Qué avisos tocan ahora (la tarea de GitHub los manda a ntfy; la web los muestra si está abierta).
+export function avisos(e, abk, ahora = Date.now()) {
+  const A = CONFIG.aviso, out = [];
+  if (abk && abk.max10 >= A.ahora && e.oscuro) out.push({ tipo: 'ahora', prio: 5, titulo: '¡Sal ya! Aurora sobre Abisko', texto: `Magnetómetro ${abk.max10} nT. Mira al norte.` });
+  const [h30, h60, h120] = e.hz;
+  if (h30.p >= A.h30 && h30.oscuro) out.push({ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
+  if (h60.p >= A.h60 && h60.oscuro) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
+  if (h120.p >= A.h120 && h120.oscuro) out.push({ tipo: 'h120', prio: 3, titulo: `Aurora probable en ~2 h (${h120.p} %)`, texto: `Viento ${e.ult ? Math.round(e.ult.v) : '?'} km/s, Bz ${e.ult ? fx(e.ult.bz) : '?'} nT.` });
+  return out;
+}
+const fx = x => x == null ? '?' : x.toFixed(1).replace('.', ',');

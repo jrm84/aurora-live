@@ -1,0 +1,266 @@
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol } from './modelo.mjs';
+
+const VERSION = '1.0.0';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (x, d = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const hhmm = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const ls = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { } } };
+const getJ = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json() };
+const getT = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.text() };
+
+const S = { T: null, viento: [], abk: null, kp: null, kpMax24: null, e: null, cams: [], t: 0 };
+
+/* ---------- navegación ---------- */
+function ir(v) {
+  if (!['ahora', 'mapa', 'cams', 'info'].includes(v)) v = 'ahora';
+  document.querySelectorAll('.vista').forEach(x => x.classList.toggle('activa', x.id === 'v-' + v));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'mapa') iniciarMapa();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.v === 'ahora' ? '' : b.dataset.v; ir(b.dataset.v) }));
+addEventListener('hashchange', () => ir(location.hash.slice(1)));
+
+/* ---------- datos en directo ---------- */
+async function cargarViento() {
+  const [mag, wind] = await Promise.all([getJ('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json'), getJ('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')]);
+  S.viento = unirViento(mag, wind);
+}
+async function cargarAbk() {
+  const d = new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
+  S.abk = estadoAbk(parseIaga(await getT(`https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&observatoryIagaCode=ABK&samplesPerDay=minute&dataStartDate=${d}&dataDuration=3&format=iaga2002`)));
+}
+async function cargarKp() {
+  const k = await getJ('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
+  S.kp = k[k.length - 1];
+  const f = await getJ('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json');
+  const ahora = Date.now();
+  S.kpMax24 = Math.max(...f.filter(r => { const t = Date.parse(r.time_tag + 'Z'); return t > ahora && t < ahora + 86400e3 }).map(r => +r.kp));
+}
+
+async function refrescar(todo) {
+  const tareas = [cargarViento().catch(e => console.warn('viento', e))];
+  if (todo) tareas.push(cargarAbk().catch(e => console.warn('abk', e)), cargarKp().catch(e => console.warn('kp', e)));
+  await Promise.all(tareas);
+  if (!S.T || !S.viento.length) { $('#act').textContent = 'Sin datos: reintentando…'; return }
+  S.e = estado(S.T, S.viento, S.abk);
+  S.t = Date.now();
+  pintarAhora();
+  comprobarAvisos();
+}
+
+/* ---------- portada ---------- */
+function pintarAhora() {
+  const e = S.e, u = e.ult, a = S.abk;
+  $('#hero').dataset.n = e.nivel;
+  $('#titulo').textContent = e.titulo;
+  $('#sub').textContent = e.sub;
+  $('#hz').innerHTML = e.hz.map(x => `<div class="hzc"><small>en ${x.h === 120 ? '2 h' : x.h === 60 ? '1 h' : '30 min'}</small><b>${x.p == null ? '—' : x.p + '%'}</b><div class="bar"><i style="width:${x.p ?? 0}%"></i></div><em>${x.oscuro ? (x.medido ? 'viento ya medido' : 'estimado') : 'de día allí'}</em></div>`).join('');
+  const lista = avisos(e, a);
+  const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
+  const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;
+  const tiles = [
+    ['Bz', nf(bz), 'nT', bz <= -3 ? 'top' : bz < 0 ? 'bien' : 'mal'],
+    ['Bt', nf(u.bt), 'nT', u.bt >= 10 ? 'top' : ''],
+    ['Velocidad', nf(u.v, 0), 'km/s', u.v >= 500 ? 'top' : u.v >= 400 ? 'bien' : ''],
+    ['Densidad', nf(u.n), 'p/cm³', ''],
+    ['Llega en', fmtMin(e.retraso), '', ''],
+    ['Abisko', a ? nf(a.max10, 0) : '—', 'nT', a && a.max10 >= CONFIG.nTEncima ? 'top' : a && a.max10 >= 25 ? 'bien' : ''],
+    ['Kp', nf(kp), '', kp >= 4 ? 'top' : ''],
+    ['Kp máx 24 h', nf(S.kpMax24), 'prev.', S.kpMax24 >= 4 ? 'top' : ''],
+  ];
+  $('#tiles').innerHTML = tiles.map(([l, v, un, c]) => `<div class="tile ${c}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span></div>`).join('');
+  const desde = Date.now() - 3 * 3600e3;
+  spark($('#gBz'), S.viento.filter(o => o.t >= desde).map(o => [o.t, o.bz]), { cero: true });
+  spark($('#gVel'), S.viento.filter(o => o.t >= desde && o.v != null).map(o => [o.t, o.v]), {});
+  spark($('#gAbk'), a ? a.serie.filter(o => o.t >= desde).map(o => [o.t, o.dx]) : [], { cero: true, umbral: CONFIG.nTEncima });
+  const sol = alturaSol(Date.now(), 68.35, 18.83);
+  $('#kpCard').innerHTML = `<div class="ch"><b>Cielo en Abisko</b><span class="mut">sol a ${nf(sol, 0)}°</span></div><p class="sm" style="margin:6px 0 0">${sol < -12 ? 'Noche cerrada: buen momento.' : sol < CONFIG.oscuro ? 'Crepúsculo: ya se ve aurora fuerte.' : 'De día: la aurora no se ve aunque esté.'} Satélite ${esc(u.sat || '')}, dato de las ${hhmm(u.t)}.</p>`;
+  const edad = (Date.now() - u.t) / 60000;
+  $('#act').textContent = `Actualizado ${hhmm(S.t)}`; $('#act').classList.toggle('viejo', edad > 10);
+}
+
+function spark(svg, pts, { cero, umbral }) {
+  const W = svg.clientWidth || 320, H = svg.clientHeight || 96, p = 4;
+  if (pts.length < 2) { svg.innerHTML = `<text x="8" y="${H / 2}" fill="#8f9cb7" font-size="12">Sin datos</text>`; return }
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  let lo = Math.min(...pts.map(q => q[1])), hi = Math.max(...pts.map(q => q[1]));
+  if (cero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0) }
+  if (umbral) { hi = Math.max(hi, umbral); lo = Math.min(lo, -umbral) }
+  if (hi - lo < 1) { hi += .5; lo -= .5 }
+  const X = t => p + (W - 2 * p) * (t - t0) / (t1 - t0 || 1), Y = v => p + (H - 2 * p) * (hi - v) / (hi - lo);
+  const d = pts.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join('');
+  let g = '';
+  if (cero) {
+    const y0 = Y(0);
+    g += `<clipPath id="c${svg.id}"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath>`;
+    g += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="#ffffff22"/>`;
+    g += `<path d="${d}L${X(t1)},${y0}L${X(t0)},${y0}Z" fill="${svg.id === 'gAbk' ? '#2bd48a33' : '#ff6b7d44'}" clip-path="url(#c${svg.id})"/>`;
+  }
+  if (umbral) for (const u of [umbral, -umbral]) g += `<line x1="0" x2="${W}" y1="${Y(u)}" y2="${Y(u)}" stroke="#2bd48a55" stroke-dasharray="3 4"/>`;
+  g += `<path d="${d}" fill="none" stroke="${svg.id === 'gVel' ? '#e8e35a' : svg.id === 'gAbk' ? '#2bd48a' : '#eaf0fa'}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const ult = pts[pts.length - 1];
+  g += `<text x="${W - 4}" y="12" fill="#8f9cb7" font-size="11" text-anchor="end">${nf(hi, 0)}</text><text x="${W - 4}" y="${H - 4}" fill="#8f9cb7" font-size="11" text-anchor="end">${nf(lo, 0)}</text>`;
+  g += `<circle cx="${X(ult[0])}" cy="${Y(ult[1])}" r="3" fill="#2bd48a"/>`;
+  svg.innerHTML = g;
+}
+
+/* ---------- avisos con la web abierta ---------- */
+async function comprobarAvisos() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const lista = avisos(S.e, S.abk); if (!lista.length) return;
+  const a = lista[0], k = 'aviso_' + a.tipo, ult = +(ls.get(k) || 0);
+  if (Date.now() - ult < CONFIG.repetir[a.tipo] * 60e3) return;
+  ls.set(k, Date.now());
+  try { const reg = await navigator.serviceWorker.ready; reg.showNotification(a.titulo, { body: a.texto, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: a.tipo, vibrate: [200, 100, 200] }) }
+  catch { new Notification(a.titulo, { body: a.texto }) }
+}
+$('#btnAvisos').addEventListener('click', async () => {
+  if (!('Notification' in window)) { $('#btnAvisos').textContent = 'Este navegador no permite avisos: instala la app (Info)'; return }
+  const r = await Notification.requestPermission();
+  $('#btnAvisos').textContent = r === 'granted' ? 'Avisos activados con la app abierta ✓' : 'Avisos bloqueados en este móvil';
+});
+if ('Notification' in window && Notification.permission === 'granted') $('#btnAvisos').textContent = 'Avisos activados con la app abierta ✓';
+
+/* ---------- mapa: óvalo, cámaras y nubes ---------- */
+let mapa = null, capaOval = null, capaCams = null, OV = null;
+function colorOv(v) { return v >= 50 ? `rgba(255,90,110,${.55 + v / 250})` : v >= 25 ? `rgba(232,227,90,${.45 + v / 200})` : `rgba(43,212,138,${.18 + v / 40})` }
+async function cargarOvation() {
+  const j = await getJ('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json');
+  OV = new Uint8Array(360 * 181);
+  for (const [lo, la, v] of j.coordinates) OV[lo * 181 + (la + 90)] = v;
+  $('#ovHora').textContent = 'previsión ' + hhmm(Date.parse(j['Forecast Time']));
+}
+const valOv = (la, lo) => { if (!OV || la < -90 || la > 90) return 0; const x = ((Math.round(lo) % 360) + 360) % 360; return OV[x * 181 + Math.round(la) + 90] };
+function iniciarMapa() {
+  if (mapa) { setTimeout(() => mapa.invalidateSize(), 50); return }
+  mapa = L.map('mapa', { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([67.5, 18], 4);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 12, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO · NOAA SWPC' }).addTo(mapa);
+  const Oval = L.GridLayer.extend({
+    createTile(c) {
+      const t = document.createElement('canvas'), s = this.getTileSize(); t.width = s.x; t.height = s.y;
+      const ctx = t.getContext('2d'), nw = c.scaleBy(s), paso = 4;
+      for (let y = 0; y < s.y; y += paso) for (let x = 0; x < s.x; x += paso) {
+        const ll = mapa.unproject(nw.add([x + 2, y + 2]), c.z), v = valOv(ll.lat, ll.lng);
+        if (v >= 3) { ctx.fillStyle = colorOv(v); ctx.fillRect(x, y, paso, paso) }
+      }
+      return t;
+    }
+  });
+  capaOval = new Oval({ opacity: .85, zIndex: 300 });
+  cargarOvation().then(() => capaOval.addTo(mapa)).catch(() => $('#ovHora').textContent = 'óvalo no disponible');
+  capaCams = L.layerGroup(S.cams.map(c => L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
+    .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`))).addTo(mapa);
+  mapa.on('click', ev => nubes(ev.latlng.lat, ev.latlng.lng));
+  setTimeout(() => mapa.invalidateSize(), 50);
+}
+document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click', () => {
+  b.classList.toggle('on'); const capa = b.dataset.capa === 'oval' ? capaOval : capaCams;
+  if (!mapa || !capa) return; b.classList.contains('on') ? capa.addTo(mapa) : mapa.removeLayer(capa);
+  $('#leyOv').hidden = !document.querySelector('[data-capa=oval]').classList.contains('on');
+}));
+$('#btnYo').addEventListener('click', () => {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; mapa.setView([la, lo], 7); L.circleMarker([la, lo], { radius: 8, color: '#fff', fillColor: '#5ab0ff', fillOpacity: 1 }).addTo(mapa); nubes(la, lo) },
+    () => { $('#btnYo').textContent = 'Ubicación no permitida' }, { enableHighAccuracy: false, timeout: 10000 });
+});
+$('#cerrarHoja').addEventListener('click', () => $('#hoja').hidden = true);
+
+// Qué fuente de nubes acierta más en cada zona (evaluación con las webcams, 1.804 casos, a 3-dic-2026)
+const ZONAS = [
+  { z: 'Abisko-Kiruna', la: 68.0, lo: 19.5, m: 'yr', l: 't', c: 90, txt: 'Yr (79,6 %) y MET Nordic (79 %)' },
+  { z: 'Tromsø', la: 69.4, lo: 19.0, m: 'yr', l: 'bm', c: 20, txt: 'Yr (79,3 %)' },
+  { z: 'Finnmark', la: 70.6, lo: 24.5, m: 'metno', l: 't', c: 90, txt: 'MET Nordic (81,9 %) y Yr (80,9 %)' },
+  { z: 'Bodø-Saltfjellet', la: 67.0, lo: 14.9, m: 'dmi', l: 'bm', c: 80, txt: 'DMI HARMONIE (79,5 %)' },
+  { z: 'Vesterålen-Narvik', la: 68.6, lo: 15.8, m: 'gfs', l: 'bm', c: 100, txt: 'GFS (76 %) y Yr (72,7 %)' },
+  { z: 'Finlandia', la: 68.4, lo: 25.5, m: 'yr', l: 't', c: 80, txt: 'Yr (91,5 %)' },
+  { z: 'Svalbard', la: 78.2, lo: 15.6, m: 'yr', l: 'bm', c: 60, txt: 'Yr (77,8 %)' },
+];
+const MOD = [['yr', 'Yr'], ['metno', 'MET Nordic'], ['ecmwf', 'ECMWF'], ['icon', 'ICON'], ['dmi', 'DMI'], ['ukmo', 'UKMO'], ['gfs', 'GFS']];
+const OM = { metno: 'metno_seamless', ecmwf: 'ecmwf_ifs025', icon: 'icon_seamless', dmi: 'dmi_seamless', ukmo: 'ukmo_seamless', gfs: 'gfs_seamless' };
+function zonaDe(la, lo) {
+  let mejor = null, dm = 1e9;
+  for (const z of ZONAS) { const d = Math.hypot((la - z.la) * 111, (lo - z.lo) * 111 * Math.cos(la * Math.PI / 180)); if (d < dm) { dm = d; mejor = z } }
+  return dm < 220 ? mejor : null;
+}
+async function nubes(la, lo) {
+  const hoja = $('#hoja'), txt = $('#hojaTxt'); hoja.hidden = false; $('#pista').hidden = true;
+  txt.innerHTML = `<h3>Nubes en ${nf(la, 2)}, ${nf(lo, 2)}</h3><p class="mut sm">Cargando modelos…</p>`;
+  const z = zonaDe(la, lo), ref = z || { m: 'yr', l: 'bm', c: 60, txt: 'Yr (76 % en general)' };
+  const vars = 'cloud_cover,cloud_cover_low,cloud_cover_mid';
+  const uOM = `https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&hourly=${vars}&models=${Object.values(OM).join(',')}&forecast_hours=18&timezone=GMT`;
+  const uYr = `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${la.toFixed(3)}&lon=${lo.toFixed(3)}`;
+  const [om, yr] = await Promise.all([getJ(uOM).catch(() => null), getJ(uYr).catch(() => null)]);
+  const filas = [];
+  const ahora = Date.now() - 3600e3;
+  if (om) om.hourly.time.forEach((t, i) => {
+    const ms = Date.parse(t + 'Z'); if (ms < ahora) return;
+    const f = { t: ms };
+    for (const [k, nom] of Object.entries(OM)) f[k] = { t: om.hourly['cloud_cover_' + nom]?.[i], b: om.hourly['cloud_cover_low_' + nom]?.[i], m: om.hourly['cloud_cover_mid_' + nom]?.[i] };
+    filas.push(f);
+  });
+  if (yr) for (const s of yr.properties.timeseries) {
+    const ms = Date.parse(s.time), f = filas.find(x => x.t === ms); if (!f) continue;
+    const d = s.data.instant.details; f.yr = { t: d.cloud_area_fraction, b: d.cloud_area_fraction_low, m: d.cloud_area_fraction_medium };
+  }
+  if (!filas.length) { txt.innerHTML = `<h3>Nubes</h3><p>No se pudieron cargar los modelos. Prueba otra vez.</p>`; return }
+  const lect = (x, l) => x == null || x.t == null ? null : l === 't' ? x.t : Math.min(100, (x.b ?? 0) + (x.m ?? 0));
+  const celda = v => v == null ? '<td class="mut">·</td>' : `<td style="background:rgba(${v < 30 ? '43,212,138' : v < 70 ? '143,156,183' : '60,68,90'},${v < 30 ? .35 - v / 200 : .35})">${Math.round(v)}</td>`;
+  const sig = filas.slice(0, 12);
+  const prox = sig.slice(0, 6).map(f => lect(f[ref.m], ref.l)).filter(v => v != null);
+  const despej = prox.filter(v => v < ref.c).length;
+  const sol = alturaSol(Date.now(), la, lo);
+  txt.innerHTML = `<h3>Nubes en ${z ? esc(z.z) : nf(la, 2) + ', ' + nf(lo, 2)}</h3>
+    <p class="mut sm">Más fiable aquí: <b style="color:var(--ver)">${esc(ref.txt)}</b>. Celdas: % de nubes ${ref.l === 't' ? 'totales' : 'bajas + medias'} (verde = despejado).</p>
+    <div class="veredicto">${prox.length ? `Próximas 6 h según ${esc(MOD.find(m => m[0] === ref.m)[1])}: <b>${despej} de ${prox.length} horas con cielo visible</b>.` : 'Sin datos del modelo de referencia.'} ${sol > CONFIG.oscuro ? 'Ahora es de día allí.' : ''}</div>
+    <div class="tabla"><table><thead><tr><th>Hora</th>${MOD.map(([k, n]) => `<th class="${k === ref.m ? 'mejor' : ''}">${n}</th>`).join('')}</tr></thead>
+    <tbody>${sig.map(f => `<tr><td class="h">${hhmm(f.t)}</td>${MOD.map(([k]) => celda(lect(f[k], ref.l))).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="mut sm">Datos: MET Norway (Yr) y Open-Meteo. Hora de tu móvil.</p>`;
+}
+
+/* ---------- cámaras ---------- */
+let filtroZona = 'Todas';
+function pintarCams() {
+  const zs = ['Todas', ...new Set(S.cams.map(c => c.zona))];
+  $('#zonas').innerHTML = zs.map(z => `<button class="chip ${z === filtroZona ? 'on' : ''}" data-z="${esc(z)}">${esc(z)}</button>`).join('');
+  const orden = ['Abisko-Kiruna', 'Tromsø', 'Finnmark', 'Vesterålen-Narvik', 'Finlandia', 'Bodø-Saltfjellet', 'Svalbard', 'Otras'];
+  const lista = S.cams.filter(c => filtroZona === 'Todas' || c.zona === filtroZona);
+  let h = '';
+  for (const z of orden) {
+    const g = lista.filter(c => c.zona === z).sort((a, b) => (b.top ? 1 : 0) - (a.top ? 1 : 0) || (b.acierto ?? -1) - (a.acierto ?? -1));
+    if (!g.length) continue;
+    h += `<p class="zona">${esc(z)}</p>` + g.map((c, i) => `<div class="cam ${c.top ? 'top' : ''}">
+      <b>${esc(c.n)}</b>
+      <div class="acc2">${c.tipo === 'imagen' ? `<button class="ver" data-img="${esc(c.url)}">Ver</button>` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">${c.tipo === 'directo' ? 'Directo' : c.tipo === 'youtube' ? 'YouTube' : 'Abrir'}</a></div>
+      <span class="meta">${c.allsky ? 'All-sky · ' : ''}${c.acierto != null ? `<span class="acc">acierta ${nf(c.acierto, 0)} %</span>` : 'sin datos propios'}</span></div>`).join('');
+  }
+  $('#listaCams').innerHTML = h;
+}
+$('#zonas').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; filtroZona = b.dataset.z; pintarCams() });
+$('#listaCams').addEventListener('click', e => {
+  const b = e.target.closest('[data-img]'); if (!b) return;
+  const card = b.closest('.cam'), img = card.querySelector('img');
+  if (img) { img.remove(); b.textContent = 'Ver'; return }
+  const i = document.createElement('img'); i.alt = 'Imagen actual de la cámara'; i.loading = 'lazy'; i.src = b.dataset.img + (b.dataset.img.includes('?') ? '&' : '?') + 't=' + Date.now();
+  card.appendChild(i); b.textContent = 'Ocultar';
+});
+
+/* ---------- info ---------- */
+const topic = $('#topic');
+topic.value = ls.get('ntfy') || '';
+const linkNtfy = () => { $('#abrirNtfy').href = topic.value.trim() ? 'https://ntfy.sh/' + encodeURIComponent(topic.value.trim()) : 'https://ntfy.sh/app' };
+topic.addEventListener('input', () => { ls.set('ntfy', topic.value.trim()); linkNtfy() }); linkNtfy();
+$('#version').textContent = 'Aurora Live ' + VERSION;
+
+/* ---------- arranque ---------- */
+(async () => {
+  ir(location.hash.slice(1));
+  try { S.T = await getJ('data/tabla_newell.json') } catch (e) { console.error(e) }
+  try { S.cams = await getJ('data/webcams.json'); pintarCams() } catch (e) { console.error(e) }
+  await refrescar(true);
+  setInterval(() => refrescar(false), 60e3);
+  setInterval(() => refrescar(true), 5 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - S.t > 60e3) refrescar(true) });
+  addEventListener('resize', () => S.e && pintarAhora());
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+})();

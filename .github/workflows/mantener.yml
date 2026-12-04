@@ -1,0 +1,21 @@
+name: Mantener activo
+# GitHub pausa las tareas programadas de un repositorio sin actividad en 60 días.
+# Esto deja una marca el día 1 de cada mes para que los avisos nunca se paren solos.
+on:
+  schedule:
+    - cron: '17 12 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  marca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%Y-%m-%dT%H:%MZ > data/activo.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/activo.txt
+          git commit -m "Mantener activo" || exit 0
+          git push
