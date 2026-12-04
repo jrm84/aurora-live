@@ -269,7 +269,8 @@ function valNub(la, lo) {
   const vf = valFina(la, lo), vg = valGruesa(la, lo);
   if (vf === undefined) return vg;
   const k = Math.min(1, bordeRej(FN, la, lo) / 4);   // las 4 últimas celdas se funden con la rejilla gruesa
-  return k >= 1 || vg == null || vf == null ? vf ?? vg : vf * k + vg * (1 - k);
+  if (k >= 1 || vf == null) return vf ?? vg;
+  return vg == null ? vf * k : vf * k + vg * (1 - k);   // sin datos fuera: el borde se difumina en vez de cortar
 }
 function valGruesa(la, lo) {
   if (!NB) return null;
@@ -310,7 +311,7 @@ async function cargarNubesMapa() {
     const b = mapa.getBounds(), z = mapa.getZoom();
     if (dentroFina(b)) return;
     if (NB && NB.z === z && b.getSouth() >= NB.la0 && b.getNorth() <= NB.la0 + NB.dla * (NB.ny - 1) && b.getWest() >= NB.lo0 && b.getEast() <= NB.lo0 + NB.dlo * (NB.nx - 1)) return;
-    const p = b.pad(.25), N = 15;
+    const p = b.pad(.25), N = 10;   // 100 puntos = 100 consultas de Open-Meteo (límite gratis: 10.000/día, 5.000/hora)
     const la0 = Math.max(-80, p.getSouth()), la1 = Math.min(85, p.getNorth());
     let lo0 = p.getWest(), lo1 = p.getEast(); if (lo1 - lo0 > 359) { lo0 = -180; lo1 = 179 }
     const dla = (la1 - la0) / (N - 1), dlo = (lo1 - lo0) / (N - 1), las = [], los = [];
