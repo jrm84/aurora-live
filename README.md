@@ -1,4 +1,4 @@
-# Aurora Live
+﻿# Aurora Live
 
 Web instalable (PWA) para seguir la aurora en Laponia desde el móvil:
 
@@ -9,4 +9,4 @@ Web instalable (PWA) para seguir la aurora en Laponia desde el móvil:
 
 El modelo (`js/modelo.mjs`) es el mismo para la web y para los avisos. Umbrales en `CONFIG`.
 
-Sin servidor, sin coste: GitHub Pages + GitHub Actions + ntfy.sh. Datos: NOAA SWPC, INTERMAGNET/BGS (ABK), MET Norway, Open-Meteo, OpenStreetMap/CARTO.
+Sin servidor, sin coste: GitHub Pages + GitHub Actions + ntfy.sh. Datos: NOAA SWPC, INTERMAGNET/BGS (ABK), MET Norway, Open-Meteo, Esri.
