@@ -167,14 +167,68 @@ function iniciarMapa() {
   cargarOvation().then(() => capaOval.addTo(mapa)).catch(() => $('#ovHora').textContent = 'óvalo no disponible');
   capaCams = L.layerGroup(S.cams.map(c => L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
     .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`))).addTo(mapa);
+  const Nub = L.GridLayer.extend({
+    createTile(c) {
+      const t = document.createElement('canvas'), s = this.getTileSize(); t.width = s.x; t.height = s.y;
+      const ctx = t.getContext('2d'), nw = c.scaleBy(s), paso = 4;
+      for (let y = 0; y < s.y; y += paso) for (let x = 0; x < s.x; x += paso) {
+        const ll = mapa.unproject(nw.add([x + 2, y + 2]), c.z), v = valNub(ll.lat, ll.lng);
+        if (v != null && v >= 15) { ctx.fillStyle = colorNub(v); ctx.fillRect(x, y, paso, paso) }
+      }
+      return t;
+    }
+  });
+  capaNub = new Nub({ zIndex: 250 });
+  mapa.on('moveend', () => { if (capaNub._map) { clearTimeout(nubTimer); nubTimer = setTimeout(cargarNubesMapa, 500) } });
   mapa.on('click', ev => nubes(ev.latlng.lat, ev.latlng.lng));
   setTimeout(() => mapa.invalidateSize(), 50);
 }
 document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click', () => {
-  b.classList.toggle('on'); const capa = b.dataset.capa === 'oval' ? capaOval : capaCams;
+  b.classList.toggle('on'); const capa = { oval: capaOval, cams: capaCams, nubes: capaNub }[b.dataset.capa];
   if (!mapa || !capa) return; b.classList.contains('on') ? capa.addTo(mapa) : mapa.removeLayer(capa);
   $('#leyOv').hidden = !document.querySelector('[data-capa=oval]').classList.contains('on');
+  if (b.dataset.capa === 'nubes') { $('#nubPanel').hidden = !b.classList.contains('on'); if (b.classList.contains('on')) cargarNubesMapa() }
 }));
+
+/* Mapa de nubes: rejilla de ~16×16 puntos sobre lo que se ve, una sola petición a Open-Meteo (MET Nordic, con ECMWF fuera de Escandinavia).
+   Se pinta suave (bilineal) y se puede mover la hora. Se vuelve a pedir solo si sales de la zona cargada o cambias mucho el zoom. */
+let capaNub = null, NB = null, nubTimer = null, nubH = 0, nubPidiendo = false;
+const colorNub = v => `rgba(${v < 60 ? '154,166,189' : '232,238,248'},${Math.min(.72, (v - 10) / 120)})`;
+function valNub(la, lo) {
+  if (!NB) return null;
+  const fy = (la - NB.la0) / NB.dla, fx = (lo - NB.lo0) / NB.dlo;
+  if (fx < 0 || fy < 0 || fx > NB.nx - 1 || fy > NB.ny - 1) return null;
+  const x0 = Math.min(NB.nx - 2, Math.floor(fx)), y0 = Math.min(NB.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0, g = NB.v[nubH];
+  const q = (x, y) => g[y * NB.nx + x];
+  const c = [q(x0, y0), q(x0 + 1, y0), q(x0, y0 + 1), q(x0 + 1, y0 + 1)];
+  if (c.some(v => v == null)) return c.find(v => v != null) ?? null;
+  return c[0] * (1 - ax) * (1 - ay) + c[1] * ax * (1 - ay) + c[2] * (1 - ax) * ay + c[3] * ax * ay;
+}
+async function cargarNubesMapa() {
+  if (!mapa || nubPidiendo) return;
+  const b = mapa.getBounds(), z = mapa.getZoom();
+  if (NB && NB.z === z && b.getSouth() >= NB.la0 && b.getNorth() <= NB.la0 + NB.dla * (NB.ny - 1) && b.getWest() >= NB.lo0 && b.getEast() <= NB.lo0 + NB.dlo * (NB.nx - 1)) return;
+  const p = b.pad(.25), N = 16;
+  const la0 = Math.max(-80, p.getSouth()), la1 = Math.min(85, p.getNorth());
+  let lo0 = p.getWest(), lo1 = p.getEast(); if (lo1 - lo0 > 359) { lo0 = -180; lo1 = 179 }
+  const dla = (la1 - la0) / (N - 1), dlo = (lo1 - lo0) / (N - 1), las = [], los = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { las.push((la0 + j * dla).toFixed(2)); los.push((((lo0 + i * dlo + 540) % 360) - 180).toFixed(2)) }
+  nubPidiendo = true; $('#nubHora').textContent = 'cargando…';
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${las.join(',')}&longitude=${los.join(',')}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid&models=metno_seamless&forecast_hours=14&timezone=GMT`;
+    let r = await getJ(u); if (!Array.isArray(r)) r = [r];
+    const tiempos = r[0].hourly.time.map(t => Date.parse(t + 'Z')), i0 = Math.max(0, tiempos.findIndex(t => t > Date.now() - 3600e3));
+    const horas = tiempos.slice(i0, i0 + 13);
+    const v = horas.map((_, k) => r.map(p => { const h = p.hourly, i = i0 + k, b2 = h.cloud_cover_low?.[i], m = h.cloud_cover_mid?.[i];
+      return b2 == null && m == null ? h.cloud_cover?.[i] ?? null : Math.min(100, (b2 ?? 0) + (m ?? 0)) }));
+    NB = { la0, lo0, dla, dlo, nx: N, ny: N, z, v, horas };
+    $('#nubT').max = horas.length - 1; nubH = Math.min(nubH, horas.length - 1); $('#nubT').value = nubH;
+    pintarHoraNub(); capaNub.redraw();
+  } catch (e) { console.warn('nubes', e); $('#nubHora').textContent = 'no disponible, mueve el mapa para reintentar' }
+  finally { nubPidiendo = false }
+}
+function pintarHoraNub() { if (!NB) return; const t = NB.horas[nubH]; $('#nubHora').textContent = `${hhmm(t)} · ${nubH === 0 ? 'ahora' : '+' + nubH + ' h'}` }
+$('#nubT').addEventListener('input', e => { nubH = +e.target.value; pintarHoraNub(); capaNub && capaNub.redraw() });
 $('#btnYo').addEventListener('click', () => {
   if (!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; mapa.setView([la, lo], 7); L.circleMarker([la, lo], { radius: 8, color: '#fff', fillColor: '#5ab0ff', fillOpacity: 1 }).addTo(mapa); nubes(la, lo) },
