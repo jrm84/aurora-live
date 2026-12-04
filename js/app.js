@@ -56,7 +56,7 @@ function pintarAhora() {
   $('#hero').dataset.n = e.nivel;
   $('#titulo').textContent = e.titulo;
   $('#sub').textContent = e.sub;
-  $('#hz').innerHTML = e.hz.map(x => `<div class="hzc"><small>en ${x.h === 120 ? '2 h' : x.h === 60 ? '1 h' : '30 min'}</small><b>${x.p == null ? '—' : x.p + '%'}</b><div class="bar"><i style="width:${x.p ?? 0}%"></i></div><em>${x.oscuro ? (x.medido ? 'viento ya medido' : 'estimado') : 'de día allí'}</em></div>`).join('');
+  $('#hz').innerHTML = e.hz.map(x => `<div class="hzc"><small>en ${x.h === 120 ? '2 h' : x.h === 60 ? '1 h' : '30 min'}</small><b>${x.p == null ? '—' : Math.min(99, x.p) + '%'}</b><div class="bar"><i style="width:${x.p ?? 0}%"></i></div><em>${x.oscuro ? (x.medido ? 'viento ya medido' : 'estimado') : 'de día allí'}</em></div>`).join('');
   const lista = avisos(e, a);
   const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
   const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;
@@ -70,7 +70,7 @@ function pintarAhora() {
     ['Kp', nf(kp), '', kp >= 4 ? 'top' : ''],
     ['Kp máx 24 h', nf(S.kpMax24), 'prev.', S.kpMax24 >= 4 ? 'top' : ''],
   ];
-  $('#tiles').innerHTML = tiles.map(([l, v, un, c]) => `<div class="tile ${c}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span></div>`).join('');
+  $('#tiles').innerHTML = tiles.map(([l, v, un, c]) => `<div class="dato ${c}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span></div>`).join('');
   const desde = Date.now() - 3 * 3600e3;
   spark($('#gBz'), S.viento.filter(o => o.t >= desde).map(o => [o.t, o.bz]), { cero: true });
   spark($('#gVel'), S.viento.filter(o => o.t >= desde && o.v != null).map(o => [o.t, o.v]), {});

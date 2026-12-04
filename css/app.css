@@ -33,16 +33,17 @@ h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:4px 0 8px;font-stretch
 .hz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .hzc{background:#0007;border:1px solid var(--line);border-radius:14px;padding:10px}
 .hzc small{display:block;color:var(--mut);font-size:12px}
-.hzc b{display:block;font-size:30px;line-height:1.1;font-stretch:120%;font-variant-numeric:tabular-nums}
+.hzc b{display:block;font-size:clamp(22px,7vw,30px);line-height:1.1;font-stretch:120%;font-variant-numeric:tabular-nums}
 .hzc .bar{height:5px;border-radius:3px;background:#ffffff14;margin-top:6px;overflow:hidden}.hzc .bar i{display:block;height:100%;background:var(--ver);border-radius:3px}
 .hzc em{font-style:normal;font-size:11px;color:var(--mut)}
 .avisobar{margin-top:12px;border-radius:14px;padding:12px 14px;background:#ff5a6e22;border:1px solid #ff5a6e66;font-weight:600}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.tile small{display:block;color:var(--mut);font-size:12px}
-.tile b{font-size:24px;font-stretch:115%;font-variant-numeric:tabular-nums}
-.tile span{font-size:12px;color:var(--mut);margin-left:3px}
-.tile.bien b{color:var(--ver)}.tile.mal b{color:var(--nor)}.tile.top b{color:var(--roj)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dato{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;white-space:nowrap;overflow:hidden}
+.dato small{display:block;color:var(--mut);font-size:12px}
+.dato b{font-size:24px;font-stretch:115%;font-variant-numeric:tabular-nums}
+.dato span{font-size:12px;color:var(--mut);margin-left:3px}
+.dato.bien b{color:var(--ver)}.dato.mal b{color:var(--nor)}.dato.top b{color:var(--roj)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}
 .ch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
 .spark{display:block;width:100%;height:96px;margin-top:6px}
