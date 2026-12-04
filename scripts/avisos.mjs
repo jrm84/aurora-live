@@ -7,7 +7,13 @@ import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG } from '../js/
 const TOPIC = (process.env.NTFY_TOPIC || '').trim();
 const WEB = process.env.WEB_URL || 'https://jrm84.github.io/aurora-live/';
 const UA = { 'User-Agent': 'aurora-live/1.0 (personal non-commercial use)' };
-const get = async (u, tipo = 'json') => { const r = await fetch(u, { headers: UA }); if (!r.ok) throw new Error(`${r.status} ${u}`); return tipo === 'json' ? r.json() : r.text(); };
+// NOAA a veces sirve el JSON cortado: se reintenta hasta 3 veces.
+const get = async (u, tipo = 'json') => {
+  for (let i = 1; ; i++) {
+    try { const r = await fetch(u, { headers: UA }); if (!r.ok) throw new Error(`${r.status}`); const t = await r.text(); return tipo === 'json' ? JSON.parse(t) : t }
+    catch (e) { if (i >= 3) throw new Error(`${e.message.slice(0, 80)} en ${u.split('?')[0]}`); await new Promise(s => setTimeout(s, 4000 * i)) }
+  }
+};
 
 const T = JSON.parse(await readFile(new URL('../data/tabla_newell.json', import.meta.url)));
 const [mag, wind] = await Promise.all([get('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json'), get('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')]);

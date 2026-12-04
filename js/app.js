@@ -6,7 +6,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const nf = (x, d = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 const hhmm = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const ls = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch { } } };
-const getJ = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json() };
+// NOAA a veces sirve el JSON cortado: un reintento.
+const getJ = async (u, n = 2) => { try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return JSON.parse(await r.text()) } catch (e) { if (n > 1) { await new Promise(s => setTimeout(s, 2500)); return getJ(u, n - 1) } throw e } };
 const getT = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.text() };
 
 const S = { T: null, viento: [], abk: null, kp: null, kpMax24: null, e: null, cams: [], t: 0 };
