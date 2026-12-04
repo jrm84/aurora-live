@@ -150,7 +150,8 @@ function iniciarMapa() {
   if (mapa) { setTimeout(() => mapa.invalidateSize(), 50); return }
   mapa = L.map('mapa', { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([67.5, 18], 4);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Mapa © Esri · Óvalo NOAA SWPC' }).addTo(mapa);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'shadowPane' }).addTo(mapa);
+  mapa.createPane('nombres'); mapa.getPane('nombres').style.zIndex = 350; mapa.getPane('nombres').style.pointerEvents = 'none';
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'nombres' }).addTo(mapa);
   const Oval = L.GridLayer.extend({
     createTile(c) {
       const t = document.createElement('canvas'), s = this.getTileSize(); t.width = s.x; t.height = s.y;
