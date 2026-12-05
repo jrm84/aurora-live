@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=31';
-import { grafica } from './grafica.mjs?v=31';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=32';
+import { grafica } from './grafica.mjs?v=32';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -592,7 +592,7 @@ function ponerCams() {
   for (const c of S.cams) L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
     .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.web || c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`).addTo(capaCams);
 }
-$('#version').textContent = 'Aurora Live ' + VERSION;
+$('#version').textContent = 'JR Borealis ' + VERSION;
 
 /* ---------- arranque ---------- */
 (async () => {
