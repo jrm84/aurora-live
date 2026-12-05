@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=22';
-import { grafica } from './grafica.mjs?v=22';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=23';
+import { grafica } from './grafica.mjs?v=23';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -482,7 +482,9 @@ $('#listaCams').addEventListener('click', e => {
   const b = e.target.closest('[data-img]'); if (!b) return;
   const card = b.closest('.cam'), img = card.querySelector('img');
   if (img) { img.remove(); b.textContent = 'Ver'; return }
-  const i = document.createElement('img'); i.alt = 'Imagen actual de la cámara'; i.loading = 'lazy'; i.src = b.dataset.img + (b.dataset.img.includes('?') ? '&' : '?') + 't=' + Date.now();
+  const i = document.createElement('img'); i.alt = 'Imagen actual de la cámara'; i.loading = 'lazy';
+  i.onerror = () => { const p = document.createElement('p'); p.className = 'mut sm'; p.textContent = 'Esta cámara no deja ver su imagen dentro de la app. Pulsa «Abrir».'; i.replaceWith(p) };
+  i.src = b.dataset.img + (b.dataset.img.includes('?') ? '&' : '?') + 't=' + Date.now();
   card.appendChild(i); b.textContent = 'Ocultar';
 });
 

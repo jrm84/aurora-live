@@ -53,8 +53,8 @@
         "lat":  78.148,
         "lng":  16.043,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/95b37da5.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/longyearbyen/",
         "acierto":  26.3
     },
     {
@@ -64,8 +64,8 @@
         "lat":  71.17,
         "lng":  25.784,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/6153acbf.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/nordkapp/",
         "acierto":  60
     },
     {
@@ -75,8 +75,8 @@
         "lat":  71.036,
         "lng":  27.849,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/1a36ce6f.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/gamvik/",
         "acierto":  39.1
     },
     {
@@ -86,8 +86,8 @@
         "lat":  71.036,
         "lng":  27.849,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/b14fcec0.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/gamvik/",
         "acierto":  64
     },
     {
@@ -97,8 +97,8 @@
         "lat":  71.036,
         "lng":  27.848,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/85ae92f5.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/gamvik/",
         "acierto":  0
     },
     {
@@ -108,8 +108,8 @@
         "lat":  70.645,
         "lng":  23.72,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/d53fe917.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/hammerfest/",
         "acierto":  0
     },
     {
@@ -119,8 +119,8 @@
         "lat":  70.036,
         "lng":  20.989,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/02aeaea1.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/skiervoy/",
         "acierto":  24.5
     },
     {
@@ -130,8 +130,8 @@
         "lat":  70.035,
         "lng":  20.989,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/e9fba0cc.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/skiervoy/",
         "acierto":  24.5
     },
     {
@@ -141,8 +141,8 @@
         "lat":  69.984,
         "lng":  23.284,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/3f02d46f.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/alta/",
         "acierto":  18.2
     },
     {
@@ -163,8 +163,8 @@
         "lat":  69.909,
         "lng":  27.049,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/e4fbfb95.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/utsjoki-nl/",
         "acierto":  null
     },
     {
@@ -185,8 +185,8 @@
         "lat":  69.757,
         "lng":  27.008,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/f5c4cc68.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/kevo/",
         "acierto":  null
     },
     {
@@ -196,8 +196,8 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/32376200.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
         "acierto":  0
     },
     {
@@ -207,8 +207,8 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/e3973582.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
         "acierto":  0
     },
     {
@@ -218,8 +218,8 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/71a99ac4.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
         "acierto":  0
     },
     {
@@ -229,8 +229,8 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/d08cbbae.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
         "acierto":  0
     },
     {
@@ -240,8 +240,8 @@
         "lat":  69.587,
         "lng":  19.223,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/8ef058ce.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/ramfjordmoen/",
         "acierto":  47.8
     },
     {
@@ -251,8 +251,8 @@
         "lat":  69.37,
         "lng":  20.3,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/0bc60fe2.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/skibotn/",
         "acierto":  40
     },
     {
@@ -262,8 +262,8 @@
         "lat":  69.348,
         "lng":  20.363,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/726b371c.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/skibotn/",
         "acierto":  53.8
     },
     {
@@ -273,8 +273,8 @@
         "lat":  69.232,
         "lng":  17.98,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/e8dae6ae.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/finnsnes-senja/",
         "acierto":  38.5
     },
     {
@@ -284,8 +284,8 @@
         "lat":  69.064,
         "lng":  18.531,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/880889e1.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/bardufoss/",
         "acierto":  52.2
     },
     {
@@ -295,8 +295,8 @@
         "lat":  69.045,
         "lng":  20.803,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/8c1aefee.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/kilpisjarvi/",
         "acierto":  null
     },
     {
@@ -317,8 +317,8 @@
         "lat":  68.972,
         "lng":  15.638,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/99f755f9.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/risoyhamn/",
         "acierto":  26.1
     },
     {
@@ -328,8 +328,8 @@
         "lat":  68.972,
         "lng":  15.638,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/ece26e04.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/risoyhamn/",
         "acierto":  44.4
     },
     {
@@ -339,8 +339,8 @@
         "lat":  68.972,
         "lng":  15.638,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/f346a1d3.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/risoyhamn/",
         "acierto":  0
     },
     {
@@ -350,8 +350,8 @@
         "lat":  68.915,
         "lng":  15.079,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/bbcd70d4.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/myre/",
         "acierto":  45.5
     },
     {
@@ -361,8 +361,8 @@
         "lat":  68.915,
         "lng":  15.079,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/2745355a.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/myre/",
         "acierto":  17.4
     },
     {
@@ -372,8 +372,8 @@
         "lat":  68.902,
         "lng":  27.038,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/17b806cc.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/inari/",
         "acierto":  26.7
     },
     {
@@ -383,8 +383,8 @@
         "lat":  68.696,
         "lng":  15.404,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/fdf4b109.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/sortland/",
         "acierto":  0
     },
     {
@@ -394,8 +394,8 @@
         "lat":  68.65,
         "lng":  27.509,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/ad49d68f.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/ivalo-nl/",
         "acierto":  null
     },
     {
@@ -405,8 +405,8 @@
         "lat":  68.565,
         "lng":  14.908,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/7c0db223.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/stokmarknes/",
         "acierto":  6.2
     },
     {
@@ -416,8 +416,8 @@
         "lat":  68.438,
         "lng":  17.426,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/e977e4d7.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/narvik/",
         "acierto":  17.6
     },
     {
@@ -427,8 +427,8 @@
         "lat":  68.424,
         "lng":  27.403,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/698a67b2.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/saariselka-nl/",
         "acierto":  null
     },
     {
@@ -438,8 +438,8 @@
         "lat":  68.384,
         "lng":  23.632,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/360776d1.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/enontekio/",
         "acierto":  null
     },
     {
@@ -471,8 +471,8 @@
         "lat":  67.931,
         "lng":  24.804,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/4e269603.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/levi2-nl/",
         "acierto":  null
     },
     {
@@ -482,8 +482,8 @@
         "lat":  67.918,
         "lng":  24.551,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/4d269470.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/levi3-nl/",
         "acierto":  null
     },
     {
@@ -493,8 +493,8 @@
         "lat":  67.841,
         "lng":  20.411,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/171b564b.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/sweden/kiruna/",
         "acierto":  85.7
     },
     {
@@ -515,8 +515,8 @@
         "lat":  67.793,
         "lng":  24.845,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/366a0e42.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/tuikku/",
         "acierto":  null
     },
     {
@@ -526,8 +526,8 @@
         "lat":  67.787,
         "lng":  24.891,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/50269929.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/levi1-nl/",
         "acierto":  null
     },
     {
@@ -537,8 +537,8 @@
         "lat":  67.645,
         "lng":  24.162,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/7bd59367.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/yllas-nl/",
         "acierto":  null
     },
     {
@@ -548,8 +548,8 @@
         "lat":  67.58,
         "lng":  24.203,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/6f9ec863.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/yllas/",
         "acierto":  null
     },
     {
@@ -559,8 +559,8 @@
         "lat":  67.42,
         "lng":  26.39,
         "allsky":  true,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/b15e1212.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/sodankyla/",
         "acierto":  null
     },
     {
@@ -581,8 +581,8 @@
         "lat":  67.28,
         "lng":  14.408,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/90f59d00.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/bodo/",
         "acierto":  4.8
     },
     {
@@ -592,8 +592,8 @@
         "lat":  67.28,
         "lng":  14.408,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/4c07ac35.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/bodo/",
         "acierto":  0
     },
     {
@@ -603,8 +603,8 @@
         "lat":  67.28,
         "lng":  14.408,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/e0917aaf.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/bodo/",
         "acierto":  4.2
     },
     {
@@ -614,8 +614,8 @@
         "lat":  67.095,
         "lng":  15.386,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/7e066f86.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/rognan/",
         "acierto":  0
     },
     {
@@ -625,8 +625,8 @@
         "lat":  67.095,
         "lng":  15.386,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/128eab00.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/rognan/",
         "acierto":  16.1
     },
     {
@@ -636,8 +636,8 @@
         "lat":  67.084,
         "lng":  20.517,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/332a3c4e.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/sweden/gallivare/",
         "acierto":  0
     },
     {
@@ -647,8 +647,8 @@
         "lat":  67.017,
         "lng":  27.148,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/afe30f17.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/pyhatunturi/",
         "acierto":  null
     },
     {
@@ -658,8 +658,8 @@
         "lat":  67.014,
         "lng":  27.067,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/5872e548.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/pyha-nl/",
         "acierto":  null
     },
     {
@@ -669,8 +669,8 @@
         "lat":  66.96,
         "lng":  19.821,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/2c51302c.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/sweden/porjus/",
         "acierto":  65.2
     },
     {
@@ -680,8 +680,8 @@
         "lat":  66.96,
         "lng":  19.821,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/88656f87.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/sweden/porjus/",
         "acierto":  50
     },
     {
@@ -691,8 +691,8 @@
         "lat":  66.791,
         "lng":  15.252,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/fce0732c.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/saltfjellet/",
         "acierto":  41.7
     },
     {
@@ -702,8 +702,8 @@
         "lat":  66.791,
         "lng":  15.252,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/2edea301.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/norway/saltfjellet/",
         "acierto":  0
     },
     {
@@ -713,8 +713,8 @@
         "lat":  66.597,
         "lng":  25.671,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/a692a5b8.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/kotatieva-nl/",
         "acierto":  null
     },
     {
@@ -724,8 +724,8 @@
         "lat":  66.595,
         "lng":  26.119,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/02794013.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/vaattunki-nl/",
         "acierto":  null
     },
     {
@@ -746,8 +746,8 @@
         "lat":  66.56,
         "lng":  25.617,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/c7317f47.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/aurorahill-nl/",
         "acierto":  null
     },
     {
@@ -757,8 +757,8 @@
         "lat":  66.52,
         "lng":  25.741,
         "allsky":  false,
-        "tipo":  "imagen",
-        "url":  "https://www.aurorawebcams.com/api/cam/42a2d5d8.webp",
+        "tipo":  "web",
+        "url":  "https://www.aurorawebcams.com/webcam/finland/rovaniemi-nl/",
         "acierto":  null
     },
     {
