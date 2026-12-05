@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=20';
-import { grafica } from './grafica.mjs?v=20';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=21';
+import { grafica } from './grafica.mjs?v=21';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -250,17 +250,24 @@ document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click'
    2) Fuera de esa zona, una rejilla gruesa de 15×15 puntos sobre lo que se ve, pedida en directo a Open-Meteo.
    Se pinta suave (bilineal); la barra elige la hora (0 = hora actual). */
 const URL_FINA = 'https://raw.githubusercontent.com/jrm84/aurora-live/nubes/nubes.json';
+const URL_NORDIC = 'https://raw.githubusercontent.com/jrm84/aurora-live/nubes/nubes_nordic.json';
+let NN = null;   // nubes totales MET Nordic cada 4 km (proyección cónica de Lambert)
+// Proyección de MET Nordic: cónica de Lambert tangente a 63°N, meridiano 15°E, esfera R = 6.371 km
+const LCC = (() => { const r = Math.PI / 180, f1 = 63 * r, n = Math.sin(f1), F = Math.cos(f1) * Math.pow(Math.tan(Math.PI / 4 + f1 / 2), n) / n, R = 6371000, rho0 = R * F / Math.pow(Math.tan(Math.PI / 4 + f1 / 2), n);
+  return (la, lo) => { const rho = R * F / Math.pow(Math.tan(Math.PI / 4 + la * r / 2), n), th = n * (lo - 15) * r; return [rho * Math.sin(th), rho0 - rho * Math.cos(th)] } })();
 let capaNub = null, NB = null, FN = null, fnCargada = 0, nubTimer = null, nubH = 0, nubPidiendo = false, nubTipo = ls.get('nubTipo') || 'bm';
 const pintarTipo = () => document.querySelectorAll('#nubTipo button').forEach(b => b.classList.toggle('on', b.dataset.t === nubTipo));
 pintarTipo();
-document.querySelectorAll('#nubTipo button').forEach(b => b.addEventListener('click', () => { nubTipo = b.dataset.t; ls.set('nubTipo', nubTipo); pintarTipo(); capaNub && capaNub.redraw() }));
+document.querySelectorAll('#nubTipo button').forEach(b => b.addEventListener('click', () => { nubTipo = b.dataset.t; ls.set('nubTipo', nubTipo); pintarTipo(); pintarFuente(); capaNub && capaNub.redraw() }));
 const horaNub = () => Math.floor(Date.now() / 3600e3) * 3600e3 + nubH * 3600e3;
 // valor de una rejilla en (la, lo): undefined si queda fuera; bilineal repartiendo el peso si falta algún punto
 // B-spline cúbica: suaviza (no pasa exactamente por cada punto), así una rejilla de 20 km no se ve a cuadros
 // y las nubes salen con formas redondeadas como en Windy. Si falta algún punto, bilineal repartiendo el peso.
 const cub = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t, u = 1 - t; return (u * u * u * p0 + (3 * t3 - 6 * t2 + 4) * p1 + (-3 * t3 + 3 * t2 + 3 * t + 1) * p2 + t3 * p3) / 6 };
+// posición (en celdas) de un punto en una rejilla: lat/lon normal o proyectada (MET Nordic)
+function posRej(G, la, lo) { if (G.proj) { const [x, y] = LCC(la, lo); return [(x - G.x0) / G.dx, (y - G.y0) / G.dy] } return [(lo - G.lo0) / G.dlo, (la - G.la0) / G.dla] }
 function enRejilla(G, la, lo, dato) {
-  const fy = (la - G.la0) / G.dla, fx = (lo - G.lo0) / G.dlo;
+  const [fx, fy] = posRej(G, la, lo);
   if (fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return undefined;
   const x0 = Math.min(G.nx - 2, Math.floor(fx)), y0 = Math.min(G.ny - 2, Math.floor(fy)), ax = fx - x0, ay = fy - y0;
   const cx = i => Math.max(0, Math.min(G.nx - 1, i)), cy = j => Math.max(0, Math.min(G.ny - 1, j));
@@ -272,8 +279,17 @@ function enRejilla(G, la, lo, dato) {
   return sw > .05 ? s / sw : null;
 }
 // distancia (en celdas) al borde de la rejilla, para fundir la fina con la gruesa sin cortes
-const bordeRej = (G, la, lo) => { const fy = (la - G.la0) / G.dla, fx = (lo - G.lo0) / G.dlo; return Math.min(fx, G.nx - 1 - fx, fy, G.ny - 1 - fy) };
+const bordeRej = (G, la, lo) => { const [fx, fy] = posRej(G, la, lo); return Math.min(fx, G.nx - 1 - fx, fy, G.ny - 1 - fy) };
 function valNub(la, lo) {
+  const base = valBase(la, lo);
+  if (nubTipo !== 't' || !NN) return base;
+  const h = Math.round((horaNub() - NN.t0) / 3600e3); if (h < 0 || h >= NN.nh) return base;
+  const o = h * NN.nx * NN.ny, vn = enRejilla(NN, la, lo, i => { const c = NN.v.charCodeAt(o + i); return c === 126 ? null : (c - 48) * 2 });
+  if (vn == null) return base;
+  const k = Math.min(1, bordeRej(NN, la, lo) / 8);   // borde fundido con la rejilla de 20 km
+  return k >= 1 || base == null ? vn * (base == null ? k : 1) : vn * k + base * (1 - k);
+}
+function valBase(la, lo) {
   const vf = valFina(la, lo), vg = valGruesa(la, lo);
   if (vf === undefined) return vg;
   const k = Math.min(1, bordeRej(FN, la, lo) / 4);   // las 4 últimas celdas se funden con la rejilla gruesa
@@ -300,6 +316,11 @@ function valFina(la, lo) {
   }
   return undefined;
 }
+function pintarFuente() {
+  const f = t => hhmm(Date.parse(t));
+  $('#nubFuente').textContent = nubTipo === 't' && NN ? `MET Nordic cada 4 km · MET Noruega (de las ${f(NN.gen)})`
+    : FN ? `MET Nordic · Laponia cada 20 km (de las ${f(FN.gen)})${NN ? ' · «Totales» cada 4 km' : ''}` : 'MET Nordic';
+}
 async function cargarFina() {
   if (FN && Date.now() - fnCargada < 30 * 60e3) return;
   try {
@@ -307,7 +328,12 @@ async function cargarFina() {
     const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     if (Date.now() - Date.parse(j.gen) > 30 * 3600e3) throw new Error('rejilla vieja');
     FN = { ...j, b: dec(j.b), m: dec(j.m), t: dec(j.t) }; fnCargada = Date.now();
-    $('#nubFuente').textContent = `MET Nordic · Laponia cada 20 km (de las ${hhmm(Date.parse(j.gen))})`;
+    pintarFuente();
+  } catch (e) { console.warn('rejilla fina', e) }
+  try {
+    const j = await getJ(URL_NORDIC + '?h=' + Math.floor(Date.now() / 600e3));
+    if (Date.now() - Date.parse(j.gen) > 30 * 3600e3) throw new Error('MET Nordic viejo');
+    NN = { ...j, proj: true }; pintarFuente();
   } catch (e) { console.warn('rejilla fina', e) }
 }
 const dentroFina = b => FN && b.getSouth() >= FN.la0 && b.getNorth() <= FN.la0 + FN.dla * (FN.ny - 1) && b.getWest() >= FN.lo0 && b.getEast() <= FN.lo0 + FN.dlo * (FN.nx - 1);
