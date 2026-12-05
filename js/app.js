@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=18';
-import { grafica } from './grafica.mjs?v=18';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=19';
+import { grafica } from './grafica.mjs?v=19';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -201,8 +201,7 @@ function iniciarMapa() {
   });
   capaOval = new Oval({ opacity: .85, zIndex: 300 });
   cargarOvation().then(() => { if (document.querySelector('[data-capa=oval]').classList.contains('on')) capaOval.addTo(mapa) }).catch(() => $('#ovHora').textContent = 'óvalo no disponible');
-  capaCams = L.layerGroup(S.cams.map(c => L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
-    .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`))).addTo(mapa);
+  capaCams = L.layerGroup().addTo(mapa); ponerCams();
   // Estilo Windy: se calcula a 64×64 por tesela y el navegador lo suaviza al ampliar.
   const Nub = L.GridLayer.extend({
     createTile(c) {
@@ -449,13 +448,19 @@ const topic = $('#topic');
 topic.value = ls.get('ntfy') || '';
 const linkNtfy = () => { $('#abrirNtfy').href = topic.value.trim() ? 'https://ntfy.sh/' + encodeURIComponent(topic.value.trim()) : 'https://ntfy.sh/app' };
 topic.addEventListener('input', () => { ls.set('ntfy', topic.value.trim()); linkNtfy() }); linkNtfy();
+// Puntos de las cámaras (se rellenan cuando llega webcams.json, aunque el mapa se abra antes)
+function ponerCams() {
+  if (!capaCams) return; capaCams.clearLayers();
+  for (const c of S.cams) L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
+    .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`).addTo(capaCams);
+}
 $('#version').textContent = 'Aurora Live ' + VERSION;
 
 /* ---------- arranque ---------- */
 (async () => {
   ir(location.hash.slice(1));
   try { S.T = await getJ('data/tabla_newell.json') } catch (e) { console.error(e) }
-  try { S.cams = await getJ('data/webcams.json'); pintarCams() } catch (e) { console.error(e) }
+  try { S.cams = await getJ('data/webcams.json'); pintarCams(); ponerCams() } catch (e) { console.error(e) }
   await refrescar(true);
   setInterval(() => refrescar(false), 60e3);
   setInterval(() => refrescar(true), 5 * 60e3);
