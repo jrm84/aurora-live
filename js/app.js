@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=34';
-import { grafica } from './grafica.mjs?v=34';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA } from './modelo.mjs?v=35';
+import { grafica } from './grafica.mjs?v=35';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -46,10 +46,13 @@ async function cargarKp() {
   S.kpF = f.map(r => ({ t: Date.parse(r.time_tag + 'Z'), kp: +r.kp, prev: r.observed === 'predicted' })).filter(r => !isNaN(r.t) && !isNaN(r.kp));
   S.kpMax24 = Math.max(...f.filter(r => { const t = Date.parse(r.time_tag + 'Z'); return t > ahora && t < ahora + 86400e3 }).map(r => +r.kp));
 }
+// Potencia hemisférica norte (NOAA, cada 5 min, con previsión a ~50 min)
+async function cargarHP() { S.hp = parseHP(await getT('https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt')) }
+const extraAvisos = () => ({ hp: S.hp, sub: subtormenta(S.abk, S.kir) });
 
 async function refrescar(todo) {
   const tareas = [cargarViento().catch(e => console.warn('viento', e))];
-  if (todo) tareas.push(cargarAbk().catch(e => console.warn('abk', e)), cargarKp().catch(e => console.warn('kp', e)));
+  if (todo) tareas.push(cargarAbk().catch(e => console.warn('abk', e)), cargarKp().catch(e => console.warn('kp', e)), cargarHP().catch(e => console.warn('hp', e)));
   await Promise.all(tareas);
   if (!S.T || !S.viento.length) { $('#act').textContent = 'Sin datos: reintentando…'; return }
   S.e = estado(S.T, S.viento, S.abk);
@@ -70,7 +73,7 @@ function pintarAhora() {
       : `<div class="hzc dia"><small>en ${et}</small><b>de día</b><div class="bar"></div><em>actividad ${p == null ? '—' : p + ' %'}</em></div>` }).join('');
   const pq = e.hz.map(x => porQue(x, a)), f = v => v == null ? '—' : nf(v);
   $('#porque').innerHTML = `<b>En qué se basa:</b> el viento solar que llegará a la Tierra trae Bz de <b>${f(pq[0].bz)}</b> nT en 30 min, <b>${f(pq[1].bz)}</b> en 1 h y <b>${f(pq[2].bz)}</b> en 2 h${e.hz[2].medido ? '' : ' (estimado, aún no medido)'}; velocidad ${nf(pq[0].v, 0)} km/s; acoplamiento de las últimas 2 h <b>${pq[0].fuerza}</b> respecto al histórico. Magnetómetro de Abisko <b>${pq[0].abkTxt}</b>${pq[0].abk == null ? '' : ` (${nf(pq[0].abk, 0)} nT en la última hora)`}. Bz negativo = sur = bueno.`;
-  const lista = avisos(e, a);
+  const lista = avisos(e, a, Date.now(), extraAvisos());
   const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
   const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;
   // [etiqueta, valor, unidad, escala, valor para la escala, detalle]
@@ -81,8 +84,8 @@ function pintarAhora() {
     ['Densidad', nf(u.n), 'p/cm³', 'n', u.n, 'n'],
     ['Llega en', fmtMin(e.retraso), '', null, null, 'v'],
     ['Abisko', a ? nf(a.max10, 0) : '—', 'nT', 'abk', a?.max10, 'abk'],
-    ['Kp', nf(kp), '', 'kp', kp, 'kp'],
-    ['Kp máx 24 h', nf(S.kpMax24), 'prev.', 'kp', S.kpMax24, 'kp'],
+    ['Kp', nf(kp), `máx 24 h ${nf(S.kpMax24)}`, 'kp', kp, 'kp'],
+    ['Potencia auroral', S.hp ? nf(S.hp.n, 0) : '—', S.hp?.prev != null ? `GW · prev. ${S.hp.prev}` : 'GW', 'hp', S.hp?.n, 'hp'],
   ];
   $('#tiles').innerHTML = tiles.map(([l, v, un, es, x, k]) => { const i = es ? nivel(es, x) : null;
     const c = i == null ? '' : i >= 2 ? 'top' : i === 1 ? 'bien' : es === 'bz' ? 'mal' : '';
@@ -107,6 +110,7 @@ const ESCALA = {
   n: { nom: 'Densidad', un: 'p/cm³', cortes: [5, 10, 20], txt: ['< 5', '5 – 10', '10 – 20', '> 20'] },
   kp: { nom: 'Kp', un: '', cortes: [1, 2, 4], txt: ['< 1', '1 – 2', '2 – 4', '≥ 4'] },
   abk: { nom: 'Magnetómetro Abisko', un: 'nT', cortes: [25, 50, 150], txt: ['< 25', '25 – 50', '50 – 150', '> 150'] },
+  hp: { nom: 'Potencia auroral', un: 'GW', cortes: [20, 50, 75], txt: ['< 20', '20 – 50', '50 – 75', '> 75'] },
 };
 function nivel(k, v) { if (v == null || isNaN(v)) return null; const E = ESCALA[k]; let i = 0; while (i < 3 && (E.inv ? v < E.cortes[i] : v >= E.cortes[i])) i++; return i }
 const filaEscala = k => { const E = ESCALA[k]; return `<tr><td class="h">${E.nom}${E.un ? ` <span class="mut">${E.un}</span>` : ''}</td>${E.txt.map((t, i) => `<td class="n${i}">${t}</td>`).join('')}</tr>` };
@@ -136,6 +140,11 @@ const DET = {
     ley: '<span><i style="background:#2bd48a"></i>Abisko</span><span><i style="background:#5ab0ff"></i>Kiruna</span>',
     val: () => S.abk ? `${nf(S.abk.dx, 0)}<span>nT Abisko ahora · máx. 10 min ${nf(S.abk.max10, 0)} nT${S.kir ? ` · Kiruna ${nf(S.kir.dx, 0)} nT` : ''}</span>` : '—',
     txt: 'Miden cuánto se aparta el campo magnético de lo normal en el suelo. Si pasa de ±50 nT (líneas verdes), la aurora está encima de Laponia; más de ±150 nT, muy fuerte. Es la confirmación de que «ha llegado». Kiruna está a 95 km de Abisko: si los dos se mueven a la vez, la actividad es amplia; si solo uno, es más local.' },
+  hp: { tit: 'Potencia auroral (hemisferio norte)', un: 'GW',
+    series: () => S.hp ? [{ pts: S.hp.serie.map(o => [o.tf, o.n]), nombre: 'Potencia', un: 'GW', dec: 0, color: '#c58bff' }] : [],
+    val: () => S.hp ? `${nf(S.hp.n, 0)}<span>GW ahora${S.hp.prev != null ? ` · prevista ${S.hp.prev} GW a las ${hhmm(S.hp.tf)}` : ''}</span>` : '—',
+    umbral: 75, futuro: true,
+    txt: 'Energía total que está cayendo en forma de aurora sobre el hemisferio norte, calculada por NOAA con el viento solar (modelo OVATION). La última parte de la gráfica es la previsión para los próximos ~50 min. Por encima de 50 GW hay actividad clara; por encima de 75 GW (línea) suele ser buena noche en Laponia si está despejado. Es un dato global: lo que confirma que la aurora está encima de ti son los magnetómetros.' },
   kp: { tit: 'Índice Kp', un: '', sinRango: true,
     series: () => [{ pts: (S.kpF || []).map(r => [r.t, r.kp]), nombre: 'Kp', dec: 2, barras: 3 * 3600e3, colorDe: kpColor, futuro: (S.kpF || []).find(r => r.prev)?.t }],
     ley: '<span><i style="background:#2bd48a"></i>&lt; 4</span><span><i style="background:#e8e35a"></i>4–5</span><span><i style="background:#ff5a6e"></i>≥ 5</span><span class="mut">más claro = previsión</span>',
@@ -150,8 +159,8 @@ function abrirDet(k) {
   $('#detLey').innerHTML = D.ley || ''; $('#detRango').hidden = !!D.sinRango;
   document.querySelectorAll('#detRango button').forEach(b => b.classList.toggle('on', +b.dataset.h === detH));
   const ahora = Date.now(), series = D.series();
-  const [t0, t1] = D.sinRango ? [ahora - 48 * 3600e3, ahora + 48 * 3600e3] : [ahora - detH * 3600e3, ahora];
-  grafica($('#gDet'), { series, t0, t1, cero: D.cero, umbral: D.umbral, min: k === 'kp' ? 0 : undefined, ahora: D.sinRango ? ahora : undefined });
+  const [t0, t1] = D.sinRango ? [ahora - 48 * 3600e3, ahora + 48 * 3600e3] : [ahora - detH * 3600e3, D.futuro ? ahora + 3600e3 : ahora];
+  grafica($('#gDet'), { series, t0, t1, cero: D.cero, umbral: D.umbral, min: k === 'kp' || k === 'hp' ? 0 : undefined, ahora: D.sinRango || D.futuro ? ahora : undefined });
   // mín / máx / media de la serie principal en el rango
   const s = series.find(x => x.nombre === D.stat) || series[series.length - 1];
   const v = s ? s.pts.filter(p => p[0] >= t0 && p[0] <= Math.min(t1, ahora)).map(p => p[1]) : [];
@@ -159,7 +168,7 @@ function abrirDet(k) {
   let extra = '';
   if (k === 'imf' && v.length) { const sur = v.filter(x => x < 0).length; extra = `<p class="sm" style="margin:6px 0 0">Bz al sur el <b>${Math.round(100 * sur / v.length)} %</b> del tiempo en ${D.sinRango ? 'el rango' : 'las últimas ' + detH + ' h'}.</p>` }
   $('#detStats').innerHTML = st.map(([l, x]) => `<div><small>${l}${s.nombre === 'Bz' || s.nombre === 'Abisko' ? ' ' + s.nombre : ''}</small><b>${nf(x, s.dec ?? 1)}</b> <span class="mut sm">${s.un || ''}</span></div>`).join('');
-  const esK = { imf: ['bz', 'bt'], v: ['v'], n: ['n'], abk: ['abk'], kp: ['kp'] }[k];
+  const esK = { imf: ['bz', 'bt'], v: ['v'], n: ['n'], abk: ['abk'], kp: ['kp'], hp: ['hp'] }[k];
   $('#detTxt').innerHTML = esc(D.txt) + extra + (esK ? `<p class="sm" style="margin:10px 0 2px"><b>¿Es bueno?</b> Escala para Laponia:</p>${escalaDe(esK)}` : '');
 }
 function cerrarDet() { $('#det').hidden = true; document.body.style.overflow = '' }
@@ -172,7 +181,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#det').hidden) 
 /* ---------- avisos con la web abierta ---------- */
 async function comprobarAvisos() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const lista = avisos(S.e, S.abk); if (!lista.length) return;
+  const lista = avisos(S.e, S.abk, Date.now(), extraAvisos()); if (!lista.length) return;
   const a = lista[0], k = 'aviso_' + a.tipo, ult = +(ls.get(k) || 0);
   if (Date.now() - ult < CONFIG.repetir[a.tipo] * 60e3) return;
   ls.set(k, Date.now());
@@ -535,9 +544,15 @@ async function cargarSol() {
   if (Date.now() - solCargado < 30 * 60e3) return;
   solCargado = Date.now();
   const W = 'https://services.swpc.noaa.gov';
-  const [reg, fl, pr, out] = await Promise.allSettled([getJ(W + '/json/solar_regions.json'), getJ(W + '/json/goes/primary/xray-flares-7-day.json'),
-    getJ(W + '/json/solar_probabilities.json'), getT(W + '/text/27-day-outlook.txt')]);
-  // regiones del último día observado
+  const [reg, fl, pr, out, al] = await Promise.allSettled([getJ(W + '/json/solar_regions.json'), getJ(W + '/json/goes/primary/xray-flares-7-day.json'),
+    getJ(W + '/json/solar_probabilities.json'), getT(W + '/text/27-day-outlook.txt'), getJ(W + '/products/alerts.json')]);
+  // avisos oficiales de NOAA (los que importan para la aurora), últimas 72 h
+  if (al.status === 'fulfilled') {
+    const ns = al.value.map(noticiaNOAA).filter(n => n.imp >= 1 && Date.now() - n.t < 72 * 3600e3).sort((a, b) => b.t - a.t).slice(0, 8);
+    $('#solNot').innerHTML = (ns.length ? ns.map(n => `<p class="sm noti${n.imp >= 2 ? ' imp' : ''}"><b>${esc(n.tit)}</b><br><span class="mut">${diaCorto(n.t)} ${hhmm(n.t)} · ${esc(n.en || n.cod)}</span></p>`).join('')
+      : '<p class="sm" style="margin:0">Sin avisos de NOAA que afecten a la aurora en los últimos 3 días.</p>') +
+      '<p class="mut sm" style="margin:8px 0 0">Los importantes (vigilancia de tormenta, llegada de CME, Kp 4+ previsto, fulguración X) te llegan también como notificación.</p>';
+  } else $('#solNot').innerHTML = '<p class="mut sm">No se pudieron cargar los avisos de NOAA.</p>';
   if (reg.status === 'fulfilled') {
     const dia = reg.value.reduce((m, r) => r.observed_date > m ? r.observed_date : m, '');
     const rs = reg.value.filter(r => r.observed_date === dia && (r.number_spots > 0 || r.area > 0)).sort((a, b) => (b.area || 0) - (a.area || 0));

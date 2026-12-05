@@ -12,8 +12,10 @@ export const CONFIG = {
   nTEncima: 50,        // |dx| del magnetómetro de Abisko a partir del que las cámaras ya ven aurora
   nTFuerte: 150,
   oscuro: -6,          // altura del sol (grados) por debajo de la cual se ve la aurora
-  aviso: { ahora: 60, h30: 75, h60: 75, h120: 80 },   // umbrales de aviso push
-  repetir: { ahora: 45, h30: 90, h60: 90, h120: 120 }, // minutos sin repetir el mismo aviso
+  aviso: { ahora: 60, h30: 75, h60: 75, h120: 80, hp: 75 },   // umbrales de aviso push (hp en GW)
+  // subtormenta: caída brusca (nT) en Abisko y Kiruna a la vez en ~15 min
+  sub: { ambos: 40, abk: 60, kir: 25 },
+  repetir: { ahora: 45, sub: 45, h30: 90, h60: 90, hp: 120, h120: 120 }, // minutos sin repetir el mismo aviso
 };
 
 export function newell(v, by, bz) {
@@ -145,13 +147,73 @@ export function porQue(x, abk) {
 export const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
 
 // Qué avisos tocan ahora (la tarea de GitHub los manda a ntfy; la web los muestra si está abierta).
-export function avisos(e, abk, ahora = Date.now()) {
+// extra: { hp: parseHP(...), sub: subtormenta(abk, kir) }
+export function avisos(e, abk, ahora = Date.now(), extra = {}) {
   const A = CONFIG.aviso, out = [];
   if (abk && abk.max10 >= A.ahora && e.oscuro) out.push({ tipo: 'ahora', prio: 5, titulo: '¡Sal ya! Aurora sobre Abisko', texto: `Magnetómetro ${abk.max10} nT. Mira al norte.` });
+  const s = extra.sub;
+  if (s && e.oscuro) out.push({ tipo: 'sub', prio: 5, titulo: '¡Subtormenta empezando!', texto: `Caída brusca del campo: Abisko ${s.abk} nT y Kiruna ${s.kir} nT en ${s.min} min. La aurora suele estallar ahora: mira al norte.` });
   const [h30, h60, h120] = e.hz;
   if (h30.p >= A.h30 && h30.oscuro) out.push({ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
   if (h60.p >= A.h60 && h60.oscuro) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
+  const hp = extra.hp;
+  if (hp && e.oscuro && ahora - hp.t < 30 * 60e3 && Math.max(hp.n, hp.prev ?? 0) >= A.hp)
+    out.push({ tipo: 'hp', prio: 4, titulo: `Potencia auroral alta: ${Math.max(hp.n, hp.prev ?? 0)} GW`, texto: `Ahora ${hp.n} GW${hp.prev != null ? `, prevista ${hp.prev} GW a las ${hhUTC(hp.tf)}` : ''}. Por encima de 75 suele ser buena noche en Laponia si está despejado.` });
   if (h120.p >= A.h120 && h120.oscuro) out.push({ tipo: 'h120', prio: 3, titulo: `Aurora probable en ~2 h (${h120.p} %)`, texto: `Viento ${e.ult ? Math.round(e.ult.v) : '?'} km/s, Bz ${e.ult ? fx(e.ult.bz) : '?'} nT.` });
   return out;
+}
+const hhUTC = t => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }).format(t);
+
+// Potencia hemisférica de NOAA (aurora-nowcast-hemi-power.txt): GW que caen en forma de aurora.
+// Columnas: hora de observación, hora prevista (~50 min después), norte, sur. El valor es para la hora prevista.
+export function parseHP(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const m = l.match(/^(\d{4}-\d\d-\d\d)_(\d\d:\d\d)\s+(\d{4}-\d\d-\d\d)_(\d\d:\d\d)\s+(\d+)\s+(\d+)/); if (!m) continue;
+    out.push({ t: Date.parse(`${m[1]}T${m[2]}Z`), tf: Date.parse(`${m[3]}T${m[4]}Z`), n: +m[5], s: +m[6] });
+  }
+  // el valor de cada fila es para su hora prevista (tf): «ahora» = la última fila cuya tf ya pasó; «prev» = la última fila
+  if (!out.length) return null;
+  const ahora = Date.now(), act = out.filter(o => o.tf <= ahora).at(-1) || out[0], ult = out.at(-1);
+  return { serie: out, t: ult.t, n: act.n, prev: ult.tf > ahora ? ult.n : null, tf: ult.tf };
+}
+
+// Subtormenta: el campo cae de golpe (bahía negativa) en Abisko y Kiruna a la vez.
+// Caída = mínimo de los últimos 5 min menos el máximo de los 15 min anteriores.
+export function subtormenta(abk, kir) {
+  const caida = st => {
+    if (!st?.serie?.length) return null;
+    const t = st.serie.at(-1).t; if (Date.now() - t > 20 * 60e3) return null;
+    const rec = st.serie.filter(o => o.t > t - 5 * 60e3), ant = st.serie.filter(o => o.t <= t - 5 * 60e3 && o.t > t - 20 * 60e3);
+    if (!rec.length || !ant.length) return null;
+    return Math.round(Math.min(...rec.map(o => o.dx)) - Math.max(...ant.map(o => o.dx)));
+  };
+  const a = caida(abk), k = caida(kir), S = CONFIG.sub;
+  if (a == null || k == null) return null;
+  if ((a <= -S.ambos && k <= -S.ambos) || (a <= -S.abk && k <= -S.kir)) return { abk: a, kir: k, min: 20 };
+  return null;
+}
+
+// Avisos oficiales de NOAA (products/alerts.json) traducidos: imp 2 = importante para auroras, 1 = interesante, 0 = no afecta.
+export function noticiaNOAA(a) {
+  const msg = a.message || '', cod = (msg.match(/Message Code:\s*(\w+)/) || [])[1] || a.product_id || '';
+  const serial = (msg.match(/Serial Number:\s*(\d+)/) || [])[1] || '';
+  const t = Date.parse(String(a.issue_datetime).replace(' ', 'T') + 'Z');
+  const linea = (msg.split(/\r?\n/).map(l => l.trim()).find(l => /^(EXTENDED WARNING|WARNING|WATCH|ALERT|SUMMARY|CANCEL|CONTINUED ALERT)/.test(l)) || '').replace(/\s+/g, ' ');
+  const ext = /^(EXTENDED|CONTINUED)/.test(linea), cancel = /^CANCEL/.test(linea);
+  let tit = null, imp = 0, k;
+  if (/^WATA/.test(cod)) { const g = { '20': 'G1', '30': 'G2', '50': 'G3', '99': 'G4' }[cod.slice(4, 6)] || ''; tit = `Vigilancia de tormenta geomagnética ${g}: viene una CME o viento rápido`; imp = 2 }
+  else if ((k = cod.match(/^WARK0?(\d)/))) { k = +k[1]; tit = `${ext ? 'Sigue el aviso' : 'Aviso'}: se espera Kp ${k}${k >= 5 ? ' (tormenta)' : ''}`; imp = k >= 4 && !ext ? 2 : 1 }
+  else if ((k = cod.match(/^ALTK0?(\d)/))) { k = +k[1]; tit = `Alcanzado Kp ${k}${k >= 5 ? ' (tormenta)' : ''}`; imp = k >= 5 ? 2 : 1 }
+  else if (cod === 'WARSUD') { tit = 'Aviso: llega una CME o un choque (impulso repentino esperado)'; imp = 2 }
+  else if (cod === 'SUMSUD') { tit = 'Ha llegado una CME o un choque (impulso repentino observado)'; imp = 2 }
+  else if (cod === 'ALTXMF') { tit = 'Fulguración fuerte: rayos X M5 o mayor'; imp = 1 }
+  else if (/^SUMX/.test(cod)) { tit = 'Fulguración clase X'; imp = 2 }
+  else if (/^ALTTP2/.test(cod)) { tit = 'Estallido de radio tipo II: probable CME saliendo del Sol'; imp = 1 }
+  else if (/^ALTTP4/.test(cod)) { tit = 'Estallido de radio tipo IV: probable CME grande'; imp = 1 }
+  else if (/^(WARPX|ALTPX|SUMPX|ALTEF|WARPC|ALTPC)/.test(cod)) { tit = 'Partículas energéticas (no afecta a la aurora)'; imp = 0 }
+  else if (/^ALT10|^SUM10/.test(cod)) { tit = 'Estallido de radio 10 cm (sin efecto directo en la aurora)'; imp = 0 }
+  if (cancel) { tit = 'Cancelado: ' + (tit || linea); imp = 0 }
+  return { t, cod, serial, id: cod + '-' + serial, tit: tit || linea || cod, en: linea, imp, ext };
 }
 const fx = x => x == null ? '?' : x.toFixed(1).replace('.', ',');

@@ -2,7 +2,7 @@
 // Lee NOAA + magnetómetro de Abisko, calcula el estado con el mismo modelo que la web
 // y manda una notificación a ntfy si toca (sin repetir el mismo aviso seguido).
 import { readFile } from 'node:fs/promises';
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG } from '../js/modelo.mjs';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, parseHP, subtormenta, noticiaNOAA } from '../js/modelo.mjs';
 
 const TOPIC = (process.env.NTFY_TOPIC || '').trim();
 const WEB = process.env.WEB_URL || 'https://jrm84.github.io/aurora-live/';
@@ -18,23 +18,41 @@ const get = async (u, tipo = 'json') => {
 const T = JSON.parse(await readFile(new URL('../data/tabla_newell.json', import.meta.url)));
 const [mag, wind] = await Promise.all([get('https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json'), get('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')]);
 const viento = unirViento(mag, wind);
-let abk = null;
-try {
-  const d = new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
-  abk = estadoAbk(parseIaga(await get(`https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&observatoryIagaCode=ABK&samplesPerDay=minute&dataStartDate=${d}&dataDuration=3&format=iaga2002`, 'text')));
-} catch (e) { console.log('ABK no disponible:', e.message) }
+const d = new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
+const urlMag = c => `https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&observatoryIagaCode=${c}&samplesPerDay=minute&dataStartDate=${d}&dataDuration=3&format=iaga2002`;
+const opc = async (nombre, f) => { try { return await f() } catch (e) { console.log(nombre, 'no disponible:', e.message); return null } };
+const [abk, kir, hp, alertas] = await Promise.all([
+  opc('ABK', async () => estadoAbk(parseIaga(await get(urlMag('ABK'), 'text')))),
+  opc('KIR', async () => estadoAbk(parseIaga(await get(urlMag('KIR'), 'text')))),
+  opc('HP', async () => parseHP(await get('https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt', 'text'))),
+  opc('Alertas NOAA', () => get('https://services.swpc.noaa.gov/products/alerts.json')),
+]);
 
 const e = estado(T, viento, abk);
-const lista = avisos(e, abk);
-console.log(JSON.stringify({ nivel: e.nivel, titulo: e.titulo, hz: e.hz.map(x => [x.h, x.p, x.oscuro]), abk: abk && { dx: abk.dx, max1h: abk.max1h, max10: abk.max10 }, avisos: lista.map(a => a.tipo) }));
-if (!lista.length) process.exit(0);
+const sub = subtormenta(abk, kir);
+const lista = avisos(e, abk, Date.now(), { hp, sub });
+// noticias oficiales de NOAA importantes para la aurora, de las últimas 12 h
+const noticias = (alertas || []).map(noticiaNOAA).filter(n => n.imp >= 2 && Date.now() - n.t < 12 * 3600e3).sort((a, b) => a.t - b.t);
+console.log(JSON.stringify({ nivel: e.nivel, titulo: e.titulo, hz: e.hz.map(x => [x.h, x.p, x.oscuro]), abk: abk && { dx: abk.dx, max1h: abk.max1h, max10: abk.max10 },
+  kir: kir && { dx: kir.dx, max10: kir.max10 }, hp: hp && { n: hp.n, prev: hp.prev }, sub, avisos: lista.map(a => a.tipo), noticias: noticias.map(n => n.id + ' ' + n.tit) }));
+if (!lista.length && !noticias.length) process.exit(0);
 if (!TOPIC) { console.log('Sin NTFY_TOPIC: no se envía nada'); process.exit(0) }
 
 // Qué se ha mandado ya (ntfy guarda los mensajes 12 h)
 let enviados = [];
-try { enviados = (await get(`https://ntfy.sh/${encodeURIComponent(TOPIC)}/json?poll=1&since=3h`, 'text')).split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(m => m.event === 'message') }
+try { enviados = (await get(`https://ntfy.sh/${encodeURIComponent(TOPIC)}/json?poll=1&since=12h`, 'text')).split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(m => m.event === 'message') }
 catch (e) { console.log('No se pudo leer el historial de ntfy:', e.message) }
 const ahora = Date.now() / 1000;
+
+// Noticias NOAA: cada una se manda una sola vez (etiqueta con su código y número de serie)
+for (const n of noticias.slice(-2)) {
+  const tag = 'noaa-' + n.id;
+  if (enviados.some(m => (m.tags || []).includes(tag))) continue;
+  const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json', ...UA },
+    body: JSON.stringify({ topic: TOPIC, title: 'NOAA: ' + n.tit, message: `${n.en}\nEmitido ${new Date(n.t).toLocaleString('es-ES', { timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short' })} (hora de Suecia). Más en la pestaña Sol.`,
+      priority: 4, tags: [tag, 'noaa', 'sunny'], click: WEB + '#sol' }) });
+  console.log('Noticia enviada', n.id, r.status);
+}
 // Solo el aviso más urgente que no se haya mandado hace poco
 for (const a of lista) {
   const ya = enviados.some(m => (m.tags || []).includes(a.tipo) && ahora - m.time < CONFIG.repetir[a.tipo] * 60);

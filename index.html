@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=34">
+<link rel="stylesheet" href="css/app.css?v=35">
 </head>
 <body>
 <header class="top">
@@ -110,6 +110,8 @@
     <button data-i="HMIIC" class="on">Manchas</button><button data-i="HMIBC">Magnetismo</button><button data-i="0193">Agujeros</button><button data-i="0304">Filamentos</button>
   </div>
   <figure class="solfig"><img id="solFoto" alt="Imagen actual del Sol (NASA SDO)" width="512" height="512"><figcaption class="mut sm" id="solCap"></figcaption></figure>
+  <h2 class="sec">Avisos oficiales (NOAA)</h2>
+  <div class="card" id="solNot"><p class="mut sm">Cargando…</p></div>
   <h2 class="sec">Regiones activas</h2>
   <div class="card" id="solReg"><p class="mut sm">Cargando…</p></div>
   <h2 class="sec">Fulguraciones</h2>
@@ -162,6 +164,6 @@
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/app.js?v=34"></script>
+<script type="module" src="js/app.js?v=35"></script>
 </body>
 </html>
