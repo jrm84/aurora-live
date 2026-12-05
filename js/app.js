@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=17';
-import { grafica } from './grafica.mjs?v=17';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=18';
+import { grafica } from './grafica.mjs?v=18';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -160,7 +160,7 @@ $('#btnAvisos').addEventListener('click', async () => {
 if ('Notification' in window && Notification.permission === 'granted') $('#btnAvisos').textContent = 'Avisos activados con la app abierta ✓';
 
 /* ---------- mapa: óvalo, cámaras y nubes ---------- */
-let mapa = null, capaOval = null, capaCams = null, OV = null;
+let mapa = null, capaOval = null, capaCams = null, OV = null, marcaToque = null;
 // verde (bajo) -> amarillo -> rojo (alto), con transparencia creciente para que se vea el mapa debajo
 function colorOv(v) {
   const a = Math.min(.7, .12 + v / 90);
@@ -223,7 +223,7 @@ function iniciarMapa() {
   });
   capaNub = new Nub({ zIndex: 400 });
   mapa.on('moveend', () => { if (capaNub._map) { clearTimeout(nubTimer); nubTimer = setTimeout(cargarNubesMapa, 500) } });
-  mapa.on('click', ev => nubes(ev.latlng.lat, ev.latlng.lng));
+  mapa.on('click', ev => { const { lat, lng } = ev.latlng; if (marcaToque) marcaToque.setLatLng(ev.latlng); else marcaToque = L.circleMarker(ev.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#2bd48a', fillOpacity: 1 }).addTo(mapa); nubes(lat, lng) });
   setTimeout(() => mapa.invalidateSize(), 50);
 }
 // Óvalo y Nubes no se muestran a la vez (demasiados colores): al encender uno se apaga el otro; al apagar Nubes vuelve el óvalo.
@@ -359,6 +359,24 @@ const ZONAS = [
 ];
 const MOD = [['yr', 'Yr'], ['metno', 'MET Nordic'], ['ecmwf', 'ECMWF'], ['icon', 'ICON'], ['dmi', 'DMI'], ['ukmo', 'UKMO'], ['gfs', 'GFS']];
 const OM = { metno: 'metno_seamless', ecmwf: 'ecmwf_ifs025', icon: 'icon_seamless', dmi: 'dmi_seamless', ukmo: 'ukmo_seamless', gfs: 'gfs_seamless' };
+// Lugares para poner nombre al punto tocado (sin servicios externos: la ubicación no sale del móvil).
+const LUGARES = [
+  ['Riksgränsen', 68.425, 18.125], ['Björkliden', 68.405, 18.68], ['Abisko', 68.35, 18.83], ['Kiruna', 67.856, 20.225], ['Jukkasjärvi', 67.85, 20.6],
+  ['Vittangi', 67.68, 21.63], ['Gällivare', 67.133, 20.66], ['Porjus', 66.955, 19.82], ['Jokkmokk', 66.607, 19.83], ['Kvikkjokk', 66.95, 17.72],
+  ['Narvik', 68.438, 17.427], ['Bjerkvik', 68.55, 17.56], ['Harstad', 68.80, 16.54], ['Evenes', 68.49, 16.68], ['Bardufoss', 69.06, 18.54],
+  ['Setermoen', 68.86, 18.35], ['Tromsø', 69.649, 18.956], ['Sommarøy', 69.635, 18.02], ['Senja', 69.40, 17.40], ['Skibotn', 69.39, 20.27],
+  ['Lyngen', 69.58, 20.22], ['Kilpisjärvi', 69.047, 20.80], ['Alta', 69.968, 23.271], ['Kautokeino', 69.01, 23.04], ['Karasjok', 69.47, 25.51],
+  ['Hammerfest', 70.66, 23.68], ['Honningsvåg', 70.98, 25.97], ['Kirkenes', 69.727, 30.05], ['Vadsø', 70.07, 29.75], ['Svolvær', 68.234, 14.568],
+  ['Leknes', 68.15, 13.61], ['Andenes', 69.31, 16.12], ['Sortland', 68.70, 15.41], ['Bodø', 67.28, 14.40], ['Saltfjellet', 66.68, 15.35],
+  ['Mo i Rana', 66.31, 14.14], ['Enontekiö', 68.38, 23.64], ['Muonio', 67.95, 23.68], ['Levi', 67.80, 24.81], ['Ylläs', 67.55, 24.25],
+  ['Saariselkä', 68.42, 27.41], ['Ivalo', 68.66, 27.54], ['Inari', 68.905, 27.03], ['Utsjoki', 69.91, 27.03], ['Rovaniemi', 66.50, 25.73],
+  ['Luleå', 65.58, 22.15], ['Pajala', 67.21, 23.37], ['Longyearbyen', 78.22, 15.65],
+];
+function lugarDe(la, lo) {
+  let mejor = null, dm = 1e9;
+  for (const [n, a, b] of LUGARES) { const d = Math.hypot((la - a) * 111, (lo - b) * 111 * Math.cos(la * Math.PI / 180)); if (d < dm) { dm = d; mejor = n } }
+  return dm <= 8 ? mejor : dm <= 40 ? `${Math.round(dm)} km de ${mejor}` : `${nf(la, 2)}, ${nf(lo, 2)}`;
+}
 function zonaDe(la, lo) {
   let mejor = null, dm = 1e9;
   for (const z of ZONAS) { const d = Math.hypot((la - z.la) * 111, (lo - z.lo) * 111 * Math.cos(la * Math.PI / 180)); if (d < dm) { dm = d; mejor = z } }
@@ -366,7 +384,7 @@ function zonaDe(la, lo) {
 }
 async function nubes(la, lo) {
   const hoja = $('#hoja'), txt = $('#hojaTxt'); hoja.hidden = false; $('#pista').hidden = true;
-  txt.innerHTML = `<h3>Nubes en ${nf(la, 2)}, ${nf(lo, 2)}</h3><p class="mut sm">Cargando modelos…</p>`;
+  txt.innerHTML = `<h3>Nubes en ${esc(lugarDe(la, lo))}</h3><p class="mut sm">Cargando modelos…</p>`;
   const z = zonaDe(la, lo), ref = z || { m: 'yr', l: 'bm', c: 60, txt: 'Yr (76 % en general)' };
   const vars = 'cloud_cover,cloud_cover_low,cloud_cover_mid';
   const uOM = `https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&hourly=${vars}&models=${Object.values(OM).join(',')}&forecast_hours=18&timezone=GMT`;
@@ -391,8 +409,8 @@ async function nubes(la, lo) {
   const prox = sig.slice(0, 6).map(f => lect(f[ref.m], ref.l)).filter(v => v != null);
   const despej = prox.filter(v => v < ref.c).length;
   const sol = alturaSol(Date.now(), la, lo);
-  txt.innerHTML = `<h3>Nubes en ${z ? esc(z.z) : nf(la, 2) + ', ' + nf(lo, 2)}</h3>
-    <p class="mut sm">Más fiable aquí: <b style="color:var(--ver)">${esc(ref.txt)}</b>. Celdas: % de nubes ${ref.l === 't' ? 'totales' : 'bajas + medias'} (verde = despejado).</p>
+  txt.innerHTML = `<h3>Nubes en ${esc(lugarDe(la, lo))}</h3>
+    <p class="mut sm">Datos de este punto exacto (${nf(la, 2)}, ${nf(lo, 2)})${z ? ` · zona ${esc(z.z)}` : ""}. Más fiable aquí: <b style="color:var(--ver)">${esc(ref.txt)}</b>. Celdas: % de nubes ${ref.l === 't' ? 'totales' : 'bajas + medias'} (verde = despejado).</p>
     <div class="veredicto">${prox.length ? `Próximas 6 h según ${esc(MOD.find(m => m[0] === ref.m)[1])}: <b>${despej} de ${prox.length} horas con cielo visible</b>.` : 'Sin datos del modelo de referencia.'} ${sol > CONFIG.oscuro ? 'Ahora es de día allí.' : ''}</div>
     <div class="tabla"><table><thead><tr><th>Hora</th>${MOD.map(([k, n]) => `<th class="${k === ref.m ? 'mejor' : ''}">${n}</th>`).join('')}</tr></thead>
     <tbody>${sig.map(f => `<tr><td class="h">${hhmm(f.t)}</td>${MOD.map(([k]) => celda(lect(f[k], ref.l))).join('')}</tr>`).join('')}</tbody></table></div>
