@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol } from './modelo.mjs';
-import { grafica } from './grafica.mjs';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=17';
+import { grafica } from './grafica.mjs?v=17';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -58,7 +58,12 @@ function pintarAhora() {
   $('#hero').dataset.n = e.nivel;
   $('#titulo').textContent = e.titulo;
   $('#sub').textContent = e.sub;
-  $('#hz').innerHTML = e.hz.map(x => `<div class="hzc"><small>en ${x.h === 120 ? '2 h' : x.h === 60 ? '1 h' : '30 min'}</small><b>${x.p == null ? '—' : Math.min(99, x.p) + '%'}</b><div class="bar"><i style="width:${x.p ?? 0}%"></i></div><em>${x.oscuro ? (x.medido ? 'viento ya medido' : 'estimado') : 'de día allí'}</em></div>`).join('');
+  $('#hz').innerHTML = e.hz.map(x => { const et = x.h === 120 ? '2 h' : x.h === 60 ? '1 h' : '30 min', p = x.p == null ? null : Math.min(99, x.p);
+    return x.oscuro
+      ? `<div class="hzc"><small>en ${et}</small><b>${p == null ? '—' : p + '%'}</b><div class="bar"><i style="width:${p ?? 0}%"></i></div><em>${x.medido ? 'viento ya medido' : 'estimado'}</em></div>`
+      : `<div class="hzc dia"><small>en ${et}</small><b>de día</b><div class="bar"></div><em>actividad ${p == null ? '—' : p + ' %'}</em></div>` }).join('');
+  const pq = e.hz.map(x => porQue(x, a)), f = v => v == null ? '—' : nf(v);
+  $('#porque').innerHTML = `<b>En qué se basa:</b> el viento solar que llegará a la Tierra trae Bz de <b>${f(pq[0].bz)}</b> nT en 30 min, <b>${f(pq[1].bz)}</b> en 1 h y <b>${f(pq[2].bz)}</b> en 2 h${e.hz[2].medido ? '' : ' (estimado, aún no medido)'}; velocidad ${nf(pq[0].v, 0)} km/s; acoplamiento de las últimas 2 h <b>${pq[0].fuerza}</b> respecto al histórico. Magnetómetro de Abisko <b>${pq[0].abkTxt}</b>${pq[0].abk == null ? '' : ` (${nf(pq[0].abk, 0)} nT en la última hora)`}. Bz negativo = sur = bueno.`;
   const lista = avisos(e, a);
   const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
   const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;

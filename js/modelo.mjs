@@ -93,7 +93,9 @@ export function horizontes(T, viento, abk, ahora = Date.now()) {
     const tRef = Math.min(tParcela, tUlt);
     const nw = media(viento, tRef - 120 * 60e3, tRef, 'ne'), bz = media(viento, tRef - 30 * 60e3, tRef, 'bz');
     const p = nw.n >= 40 ? pTabla(T, nw.m, abk ? abk.max1h : null, abk ? abk.dx : null, hora(ahora + h * 60e3)) : null;
-    return { h, p, medido: tParcela <= tUlt, bz: bz.m, newell: nw.m, oscuro: alturaSol(ahora + h * 60e3, ABISKO.lat, ABISKO.lng) < CONFIG.oscuro };
+    let banda = 0; while (nw.m != null && banda < 7 && nw.m > T.cortes[banda]) banda++;   // 0-7: franja del acoplamiento (Newell) en el histórico
+    const vel = media(viento, tRef - 30 * 60e3, tRef, 'v');
+    return { h, p, medido: tParcela <= tUlt, bz: bz.m, v: vel.m, newell: nw.m, banda, oscuro: alturaSol(ahora + h * 60e3, ABISKO.lat, ABISKO.lng) < CONFIG.oscuro };
   });
 }
 
@@ -112,16 +114,33 @@ export function estado(T, viento, abk, ahora = Date.now()) {
   const hz = horizontes(T, viento, abk, ahora), ult = viento[viento.length - 1] || null;
   const oscuro = alturaSol(ahora, ABISKO.lat, ABISKO.lng) < CONFIG.oscuro;
   const encima = abk && abk.max10 >= CONFIG.nTEncima;
-  const pmax = Math.max(...hz.map(x => x.p ?? 0));
+  // Solo cuentan los horizontes en los que allí ya es de noche: de día la aurora puede estar, pero no se ve.
+  const pmax = Math.max(0, ...hz.filter(x => x.oscuro).map(x => x.p ?? 0));
+  const pDia = Math.max(0, ...hz.map(x => x.p ?? 0));
   let nivel = pmax >= 80 ? 3 : pmax >= 55 ? 2 : pmax >= 30 ? 1 : 0;
-  if (encima) nivel = 4;
+  if (encima && oscuro) nivel = 4;
   const retraso = CONFIG.retraso(ult ? ult.v : null);
-  const titulo = encima ? (abk.max10 >= CONFIG.nTFuerte ? 'Aurora fuerte sobre Abisko' : 'Aurora sobre Abisko ahora')
+  const noche = proximaNoche(ahora);
+  const dia = !oscuro && !hz.some(x => x.oscuro);
+  const titulo = encima && oscuro ? (abk.max10 >= CONFIG.nTFuerte ? 'Aurora fuerte sobre Abisko' : 'Aurora sobre Abisko ahora')
+    : dia ? 'De día en Laponia'
     : ['Calma', 'Posible más tarde', 'Probable', 'Muy probable'][nivel];
-  const sub = encima ? `El magnetómetro marca ${abk.max10} nT. ${oscuro ? 'Mira al norte.' : 'Aún es de día allí.'}`
-    : !oscuro ? 'Aún es de día en Laponia: cuenta lo de las próximas horas.'
+  const sub = encima ? `El magnetómetro marca ${abk.max10} nT. ${oscuro ? 'Mira al norte.' : 'Hay aurora, pero allí aún hay luz.'}`
+    : dia ? `No se verá hasta que oscurezca${noche ? ` (sol bajo −6° hacia las ${hhmmSto(noche)}, hora de Abisko)` : ''}. ${pDia >= 30 ? `La actividad ahora está en un ${Math.min(99, pDia)} %: si sigue así al anochecer, buena señal.` : 'La actividad ahora es baja.'}`
     : nivel >= 2 ? `Lo que mide ahora el satélite llega en unas ${fmtMin(retraso)}.` : 'El viento solar no empuja ahora mismo.';
-  return { hz, nivel, titulo, sub, oscuro, encima, retraso, ult };
+  return { hz, nivel, titulo, sub, oscuro, encima, retraso, ult, noche, dia };
+}
+// Primer momento (en las próximas 24 h) con el sol por debajo de −6° en Abisko.
+export function proximaNoche(ahora = Date.now()) {
+  for (let m = 0; m <= 24 * 60; m += 10) if (alturaSol(ahora + m * 60e3, ABISKO.lat, ABISKO.lng) < CONFIG.oscuro) return ahora + m * 60e3;
+  return null;
+}
+const hhmmSto = t => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }).format(t);
+// Texto corto: en qué se basa la probabilidad de un horizonte
+export function porQue(x, abk) {
+  const fuerza = ['muy bajo', 'bajo', 'bajo', 'medio', 'medio', 'alto', 'alto', 'muy alto'][x.banda ?? 0];
+  const a = abk ? Math.abs(abk.max1h) : null;
+  return { bz: x.bz, v: x.v, fuerza, abk: a, abkTxt: a == null ? 'sin dato' : a < 25 ? 'tranquilo' : a < 50 ? 'algo activo' : a < 100 ? 'activo' : 'muy activo' };
 }
 export const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
 
