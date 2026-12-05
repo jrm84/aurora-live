@@ -30,7 +30,7 @@ const [abk, kir, hp, alertas] = await Promise.all([
 
 const e = estado(T, viento, abk);
 const sub = subtormenta(abk, kir);
-const pre = preaviso(viento, abk);
+const pre = preaviso(viento, abk, Date.now(), kir);
 const lista = avisos(e, abk, Date.now(), { hp, sub, pre, kir });
 // noticias oficiales de NOAA importantes para la aurora, de las últimas 12 h
 const noticias = (alertas || []).map(noticiaNOAA).filter(n => n.imp >= 2 && Date.now() - n.t < 12 * 3600e3).sort((a, b) => a.t - b.t);
