@@ -205,7 +205,7 @@ export function subtormenta(abk, kir) {
 export function preaviso(viento, abk, ahora = Date.now()) {
   if (!viento?.length || !abk || ahora - abk.t > 20 * 60e3) return null;
   const P = CONFIG.pre, ult = viento[viento.length - 1];
-  const viaje = (ult.v ? 1.5e6 / ult.v : 60) * 60e3;            // L1 -> Tierra
+  const viaje = (ult.v ? 1.5e6 / ult.v / 60 : 60) * 60e3;       // L1 -> Tierra (1,5 millones de km), en ms
   const tRef = Math.min(ahora - viaje, ult.t);
   const nw = media(viento, tRef - 60 * 60e3, tRef, 'ne');
   if (nw.n < 40 || nw.m < P.newell) return null;
