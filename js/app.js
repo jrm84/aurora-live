@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=24';
-import { grafica } from './grafica.mjs?v=24';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=25';
+import { grafica } from './grafica.mjs?v=25';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);

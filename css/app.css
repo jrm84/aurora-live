@@ -6,7 +6,7 @@ html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
 a{color:var(--ver)}
-.top{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + var(--safe-t)) 16px 10px;background:linear-gradient(var(--bg) 70%,#070b1600)}
+header.top{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + var(--safe-t)) 16px 10px;background:linear-gradient(var(--bg) 70%,#070b1600)}
 .marca{display:flex;align-items:center;gap:8px;font-stretch:115%;font-size:17px}.marca img{width:26px;height:26px;border-radius:7px}
 .act{font-size:12px;color:var(--mut);white-space:nowrap}
 .act.viejo{color:var(--ama)}
