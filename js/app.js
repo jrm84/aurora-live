@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=27';
-import { grafica } from './grafica.mjs?v=27';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=28';
+import { grafica } from './grafica.mjs?v=28';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -15,10 +15,11 @@ const S = { T: null, viento: [], abk: null, kp: null, kpMax24: null, e: null, ca
 
 /* ---------- navegación ---------- */
 function ir(v) {
-  if (!['ahora', 'mapa', 'cams', 'info'].includes(v)) v = 'ahora';
+  if (!['ahora', 'mapa', 'cams', 'sol', 'info'].includes(v)) v = 'ahora';
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('activa', x.id === 'v-' + v));
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'mapa') iniciarMapa();
+  if (v === 'sol') cargarSol();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.v === 'ahora' ? '' : b.dataset.v; ir(b.dataset.v) }));
 addEventListener('hashchange', () => ir(location.hash.slice(1)));
@@ -30,7 +31,12 @@ async function cargarViento() {
 }
 async function cargarAbk() {
   const d = new Date(Date.now() - 2 * 86400e3).toISOString().slice(0, 10);
-  S.abk = estadoAbk(parseIaga(await getT(`https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&observatoryIagaCode=ABK&samplesPerDay=minute&dataStartDate=${d}&dataDuration=3&format=iaga2002`)));
+  const url = c => `https://imag-data.bgs.ac.uk/GIN_V1/GINServices?Request=GetData&observatoryIagaCode=${c}&samplesPerDay=minute&dataStartDate=${d}&dataDuration=3&format=iaga2002`;
+  // Kiruna (KIR, 95 km al este de Abisko) es solo para comparar: el modelo sigue usando Abisko
+  const [abk, kir] = await Promise.allSettled([getT(url('ABK')), getT(url('KIR'))]);
+  if (kir.status === 'fulfilled') S.kir = estadoAbk(parseIaga(kir.value));
+  if (abk.status === 'rejected') throw abk.reason;
+  S.abk = estadoAbk(parseIaga(abk.value));
 }
 async function cargarKp() {
   const k = await getJ('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
@@ -67,17 +73,20 @@ function pintarAhora() {
   const lista = avisos(e, a);
   const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
   const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;
+  // [etiqueta, valor, unidad, escala, valor para la escala, detalle]
   const tiles = [
-    ['Bz', nf(bz), 'nT', bz <= -3 ? 'top' : bz < 0 ? 'bien' : 'mal', 'imf'],
-    ['Bt', nf(u.bt), 'nT', u.bt >= 10 ? 'top' : '', 'imf'],
-    ['Velocidad', nf(u.v, 0), 'km/s', u.v >= 500 ? 'top' : u.v >= 400 ? 'bien' : '', 'v'],
-    ['Densidad', nf(u.n), 'p/cm³', '', 'n'],
-    ['Llega en', fmtMin(e.retraso), '', '', 'v'],
-    ['Abisko', a ? nf(a.max10, 0) : '—', 'nT', a && a.max10 >= CONFIG.nTEncima ? 'top' : a && a.max10 >= 25 ? 'bien' : '', 'abk'],
-    ['Kp', nf(kp), '', kp >= 4 ? 'top' : '', 'kp'],
-    ['Kp máx 24 h', nf(S.kpMax24), 'prev.', S.kpMax24 >= 4 ? 'top' : '', 'kp'],
+    ['Bz', nf(bz), 'nT', 'bz', bz, 'imf'],
+    ['Bt', nf(u.bt), 'nT', 'bt', u.bt, 'imf'],
+    ['Velocidad', nf(u.v, 0), 'km/s', 'v', u.v, 'v'],
+    ['Densidad', nf(u.n), 'p/cm³', 'n', u.n, 'n'],
+    ['Llega en', fmtMin(e.retraso), '', null, null, 'v'],
+    ['Abisko', a ? nf(a.max10, 0) : '—', 'nT', 'abk', a?.max10, 'abk'],
+    ['Kp', nf(kp), '', 'kp', kp, 'kp'],
+    ['Kp máx 24 h', nf(S.kpMax24), 'prev.', 'kp', S.kpMax24, 'kp'],
   ];
-  $('#tiles').innerHTML = tiles.map(([l, v, un, c, k]) => `<button class="dato ${c}" data-k="${k}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span></button>`).join('');
+  $('#tiles').innerHTML = tiles.map(([l, v, un, es, x, k]) => { const i = es ? nivel(es, x) : null;
+    const c = i == null ? '' : i >= 2 ? 'top' : i === 1 ? 'bien' : es === 'bz' ? 'mal' : '';
+    return `<button class="dato ${c}" data-k="${k}"><small>${l}</small><b>${esc(v)}</b><span>${un}</span>${i == null ? '<em>&nbsp;</em>' : `<em class="n${i}">${NIV[i]}</em>`}</button>` }).join('');
   const t1 = Date.now(), t0 = t1 - 3 * 3600e3;
   grafica($('#gBz'), { series: DET.imf.series(), t0, t1, cero: true });
   grafica($('#gVel'), { series: DET.v.series(), t0, t1 });
@@ -88,6 +97,21 @@ function pintarAhora() {
   const edad = (Date.now() - u.t) / 60000;
   $('#act').textContent = `Actualizado ${hhmm(S.t)}`; $('#act').classList.toggle('viejo', edad > 10);
 }
+
+/* ---------- escala de referencia para Laponia (auroras/REFERENCIAS.md) ---------- */
+const NIV = ['Baja', 'Normal', 'Buena', 'Muy buena'];
+const ESCALA = {
+  bz: { nom: 'Bz (dirección)', un: 'nT', cortes: [0, -2, -5], inv: true, txt: ['norte (≥ 0)', '0 a −2', '−2 a −5', '≤ −5'] },
+  bt: { nom: 'Bt (fuerza del campo)', un: 'nT', cortes: [4, 6, 10], txt: ['< 4', '4 – 6', '6 – 10', '> 10'] },
+  v: { nom: 'Velocidad', un: 'km/s', cortes: [350, 450, 600], txt: ['< 350', '350 – 450', '450 – 600', '> 600'] },
+  n: { nom: 'Densidad', un: 'p/cm³', cortes: [5, 10, 20], txt: ['< 5', '5 – 10', '10 – 20', '> 20'] },
+  kp: { nom: 'Kp', un: '', cortes: [1, 2, 4], txt: ['< 1', '1 – 2', '2 – 4', '≥ 4'] },
+  abk: { nom: 'Magnetómetro Abisko', un: 'nT', cortes: [25, 50, 150], txt: ['< 25', '25 – 50', '50 – 150', '> 150'] },
+};
+function nivel(k, v) { if (v == null || isNaN(v)) return null; const E = ESCALA[k]; let i = 0; while (i < 3 && (E.inv ? v < E.cortes[i] : v >= E.cortes[i])) i++; return i }
+const filaEscala = k => { const E = ESCALA[k]; return `<tr><td class="h">${E.nom}${E.un ? ` <span class="mut">${E.un}</span>` : ''}</td>${E.txt.map((t, i) => `<td class="n${i}">${t}</td>`).join('')}</tr>` };
+$('#escalaTabla').innerHTML = `<table><tr><th></th>${NIV.map((n, i) => `<th class="n${i}">${n}</th>`).join('')}</tr>${Object.keys(ESCALA).map(filaEscala).join('')}</table>`;
+const escalaDe = ks => `<div class="tabla escala"><table><tr><th></th>${NIV.map((n, i) => `<th class="n${i}">${n}</th>`).join('')}</tr>${ks.map(filaEscala).join('')}</table></div>`;
 
 /* ---------- detalle de cada dato (tocar un recuadro) ---------- */
 const kpColor = v => v >= 5 ? '#ff5a6e' : v >= 4 ? '#e8e35a' : '#2bd48a';
@@ -106,10 +130,12 @@ const DET = {
     series: () => [{ pts: serieV('n'), nombre: 'Densidad', un: 'p/cm³', dec: 1, color: '#5ab0ff' }],
     val: () => `${nf(S.viento.at(-1)?.n)}<span>partículas/cm³</span>`,
     txt: 'Una densidad alta (más de 10) junto con Bz al sur intensifica la aurora. Un salto brusco de densidad y velocidad suele marcar la llegada de una eyección (CME).' },
-  abk: { tit: 'Magnetómetro de Abisko', un: 'nT', cero: true, umbral: CONFIG.nTEncima,
-    series: () => S.abk ? [{ pts: S.abk.serie.map(o => [o.t, o.dx]), nombre: 'Desviación', un: 'nT', dec: 0, color: '#2bd48a' }] : [],
-    val: () => S.abk ? `${nf(S.abk.dx, 0)}<span>nT ahora · máx. 10 min ${nf(S.abk.max10, 0)} nT</span>` : '—',
-    txt: 'Mide cuánto se aparta el campo magnético en Abisko de lo normal. Si pasa de ±50 nT (líneas verdes), la aurora está encima de Laponia; más de ±150 nT, muy fuerte. Es la confirmación de que «ha llegado».' },
+  abk: { tit: 'Magnetómetros: Abisko y Kiruna', un: 'nT', cero: true, umbral: CONFIG.nTEncima, stat: 'Abisko',
+    series: () => [S.kir && { pts: S.kir.serie.map(o => [o.t, o.dx]), nombre: 'Kiruna', un: 'nT', dec: 0, color: '#5ab0ff' },
+      S.abk && { pts: S.abk.serie.map(o => [o.t, o.dx]), nombre: 'Abisko', un: 'nT', dec: 0, color: '#2bd48a' }].filter(Boolean),
+    ley: '<span><i style="background:#2bd48a"></i>Abisko</span><span><i style="background:#5ab0ff"></i>Kiruna</span>',
+    val: () => S.abk ? `${nf(S.abk.dx, 0)}<span>nT Abisko ahora · máx. 10 min ${nf(S.abk.max10, 0)} nT${S.kir ? ` · Kiruna ${nf(S.kir.dx, 0)} nT` : ''}</span>` : '—',
+    txt: 'Miden cuánto se aparta el campo magnético de lo normal en el suelo. Si pasa de ±50 nT (líneas verdes), la aurora está encima de Laponia; más de ±150 nT, muy fuerte. Es la confirmación de que «ha llegado». Kiruna está a 95 km de Abisko: si los dos se mueven a la vez, la actividad es amplia; si solo uno, es más local.' },
   kp: { tit: 'Índice Kp', un: '', sinRango: true,
     series: () => [{ pts: (S.kpF || []).map(r => [r.t, r.kp]), nombre: 'Kp', dec: 2, barras: 3 * 3600e3, colorDe: kpColor, futuro: (S.kpF || []).find(r => r.prev)?.t }],
     ley: '<span><i style="background:#2bd48a"></i>&lt; 4</span><span><i style="background:#e8e35a"></i>4–5</span><span><i style="background:#ff5a6e"></i>≥ 5</span><span class="mut">más claro = previsión</span>',
@@ -132,8 +158,9 @@ function abrirDet(k) {
   const st = v.length ? [['Mínimo', Math.min(...v)], ['Máximo', Math.max(...v)], ['Media', v.reduce((a, b) => a + b, 0) / v.length]] : [];
   let extra = '';
   if (k === 'imf' && v.length) { const sur = v.filter(x => x < 0).length; extra = `<p class="sm" style="margin:6px 0 0">Bz al sur el <b>${Math.round(100 * sur / v.length)} %</b> del tiempo en ${D.sinRango ? 'el rango' : 'las últimas ' + detH + ' h'}.</p>` }
-  $('#detStats').innerHTML = st.map(([l, x]) => `<div><small>${l}${s.nombre === 'Bz' ? ' Bz' : ''}</small><b>${nf(x, s.dec ?? 1)}</b> <span class="mut sm">${s.un || ''}</span></div>`).join('');
-  $('#detTxt').innerHTML = esc(D.txt) + extra;
+  $('#detStats').innerHTML = st.map(([l, x]) => `<div><small>${l}${s.nombre === 'Bz' || s.nombre === 'Abisko' ? ' ' + s.nombre : ''}</small><b>${nf(x, s.dec ?? 1)}</b> <span class="mut sm">${s.un || ''}</span></div>`).join('');
+  const esK = { imf: ['bz', 'bt'], v: ['v'], n: ['n'], abk: ['abk'], kp: ['kp'] }[k];
+  $('#detTxt').innerHTML = esc(D.txt) + extra + (esK ? `<p class="sm" style="margin:10px 0 2px"><b>¿Es bueno?</b> Escala para Laponia:</p>${escalaDe(esK)}` : '');
 }
 function cerrarDet() { $('#det').hidden = true; document.body.style.overflow = '' }
 $('#tiles').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) abrirDet(b.dataset.k) });
@@ -487,6 +514,72 @@ $('#listaCams').addEventListener('click', e => {
   i.src = b.dataset.img + (b.dataset.img.includes('?') ? '&' : '?') + 't=' + Date.now();
   card.appendChild(i); b.textContent = 'Ocultar';
 });
+
+/* ---------- Sol: imagen SDO, regiones activas, fulguraciones y previsión (NOAA SWPC) ---------- */
+const SOL_IMG = {
+  HMIIC: 'Luz visible. Las <b>manchas oscuras</b> son zonas con un campo magnético muy intenso: cuantas más y más grandes, más probabilidad de fulguraciones y eyecciones (CME).',
+  HMIBC: 'Magnetograma: blanco y negro son polos magnéticos opuestos. Donde se mezclan mucho, la región es más compleja y más «explosiva».',
+  '0193': 'Corona (luz ultravioleta). Las <b>zonas oscuras</b> son agujeros coronales: sueltan viento solar rápido, que llega a la Tierra unos 2–4 días después de pasar por el centro del disco. Las brillantes son regiones activas.',
+  '0304': 'Cromosfera. Se ven <b>filamentos</b> (líneas oscuras) y protuberancias en el borde. Si un filamento grande se suelta hacia la Tierra, puede salir una CME.',
+};
+let solImg = ls.get('solImg') || 'HMIIC', solCargado = 0;
+function pintarSolImg() {
+  document.querySelectorAll('#solImg button').forEach(b => b.classList.toggle('on', b.dataset.i === solImg));
+  $('#solFoto').src = `https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_${solImg}.jpg?h=${Math.floor(Date.now() / 900e3)}`;
+  $('#solCap').innerHTML = SOL_IMG[solImg];
+}
+document.querySelectorAll('#solImg button').forEach(b => b.addEventListener('click', () => { solImg = b.dataset.i; ls.set('solImg', solImg); pintarSolImg() }));
+const diaCorto = t => new Date(t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'numeric' });
+async function cargarSol() {
+  pintarSolImg();
+  if (Date.now() - solCargado < 30 * 60e3) return;
+  solCargado = Date.now();
+  const W = 'https://services.swpc.noaa.gov';
+  const [reg, fl, pr, out] = await Promise.allSettled([getJ(W + '/json/solar_regions.json'), getJ(W + '/json/goes/primary/xray-flares-7-day.json'),
+    getJ(W + '/json/solar_probabilities.json'), getT(W + '/text/27-day-outlook.txt')]);
+  // regiones del último día observado
+  if (reg.status === 'fulfilled') {
+    const dia = reg.value.reduce((m, r) => r.observed_date > m ? r.observed_date : m, '');
+    const rs = reg.value.filter(r => r.observed_date === dia && (r.number_spots > 0 || r.area > 0)).sort((a, b) => (b.area || 0) - (a.area || 0));
+    const pos = r => { const lo = r.longitude; return lo == null ? '' : Math.abs(lo) <= 30 ? '<b class="ok">frente a la Tierra</b>' : lo > 30 ? 'entrando por el este' : 'saliendo por el oeste' };
+    $('#solReg').innerHTML = rs.length ? `<div class="tabla"><table><tr><th>Región</th><th>Posición</th><th>Manchas</th><th>Área</th><th>Prob. M / X</th></tr>${rs.map(r =>
+      `<tr><td class="h">${r.region}</td><td>${esc(r.location)}<br><span class="mut">${pos(r)}</span></td><td>${r.number_spots ?? '—'}</td><td>${r.area ?? '—'}</td><td>${r.m_flare_probability ?? 0} % / ${r.x_flare_probability ?? 0} %</td></tr>`).join('')}</table></div>
+      <p class="mut sm" style="margin:8px 0 0">Datos del ${new Date(dia).toLocaleDateString('es-ES')}. El Sol gira de este a oeste (~13° al día): las regiones del este irán quedando frente a la Tierra en los próximos días. Una eyección que sale de una región <b>frente a la Tierra</b> es la que puede llegar (1–3 días después) y dar una tormenta.</p>`
+      : '<p class="sm">Hoy no hay regiones con manchas.</p>';
+  } else $('#solReg').innerHTML = '<p class="mut sm">No se pudieron cargar las regiones.</p>';
+  // fulguraciones: últimas 24 h y 7 días
+  let hfl = '';
+  if (fl.status === 'fulfilled') {
+    const ahora = Date.now(), cls = f => (f.max_class || '?')[0];
+    const cuenta = arr => ['C', 'M', 'X'].map(c => `<span class="fl ${c}">${c} ${arr.filter(f => cls(f) === c).length}</span>`).join('');
+    const d1 = fl.value.filter(f => ahora - Date.parse(f.max_time) < 86400e3);
+    const fuertes = fl.value.filter(f => 'MX'.includes(cls(f))).sort((a, b) => Date.parse(b.max_time) - Date.parse(a.max_time)).slice(0, 6);
+    const mayor = d1.reduce((m, f) => !m || f.max_xrlong > m.max_xrlong ? f : m, null);
+    hfl = `<p class="sm" style="margin:0">Últimas 24 h: ${cuenta(d1)}${mayor ? ` · la mayor <b>${esc(mayor.max_class)}</b> a las ${hhmm(Date.parse(mayor.max_time))}` : ''}</p>
+      <p class="sm" style="margin:6px 0 0">Últimos 7 días: ${cuenta(fl.value)}</p>
+      ${fuertes.length ? `<p class="sm" style="margin:6px 0 0">Fuertes recientes: ${fuertes.map(f => `<b>${esc(f.max_class)}</b> ${diaCorto(Date.parse(f.max_time))} ${hhmm(Date.parse(f.max_time))}`).join(' · ')}</p>` : ''}`;
+  }
+  if (pr.status === 'fulfilled' && pr.value.length) {
+    const p = pr.value.reduce((m, r) => r.date > m.date ? r : m);
+    hfl += `<p class="sm" style="margin:8px 0 0">Probabilidad de fulguración hoy (NOAA): C ${p.c_class_1_day} % · <b>M ${p.m_class_1_day} %</b> · <b>X ${p.x_class_1_day} %</b></p>`;
+  }
+  $('#solFl').innerHTML = (hfl || '<p class="mut sm">No se pudieron cargar las fulguraciones.</p>') +
+    '<p class="mut sm" style="margin:8px 0 0">Clases de menor a mayor: C (pequeña), M (media), X (fuerte). Una M o X en una región frente a la Tierra puede lanzar una CME: si llega, suele hacerlo 1–3 días después y es cuando hay auroras fuertes.</p>';
+  // previsión: Kp de 3 días (por bloques) + Kp máximo por día de la previsión de 27 días
+  let hp = '';
+  if (S.kpF?.length) {
+    const porDia = {}; for (const r of S.kpF.filter(r => r.prev)) { const k = new Date(r.t).setHours(0, 0, 0, 0); porDia[k] = Math.max(porDia[k] ?? 0, r.kp) }
+    hp += `<p class="sm" style="margin:0"><b>Próximas 72 h</b> (Kp máx por día): ${Object.entries(porDia).slice(0, 3).map(([d, k]) => `${diaCorto(+d)} <b class="kpn n${nivel('kp', k)}">${nf(k, 1)}</b>`).join(' · ')}</p>`;
+  }
+  if (out.status === 'fulfilled') {
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const dias = [...out.value.matchAll(/^(\d{4} \w{3} \d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s*$/gm)].map(m => { const [a, mes, d] = m[1].split(' '); return { t: Date.UTC(+a, 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(mes) / 3, +d), kp: +m[4] } }).filter(d => d.t >= hoy - 86400e3).slice(0, 21);
+    hp += `<p class="sm" style="margin:10px 0 4px"><b>Próximas 3 semanas</b> (Kp máx previsto por día)</p>
+      <div class="kpdias">${dias.map(d => `<div class="kpd n${nivel('kp', d.kp)}" title="${diaCorto(d.t)}: Kp ${d.kp}"><i style="height:${Math.max(8, d.kp / 6 * 100)}%"></i><b>${d.kp}</b><small>${new Date(d.t).getDate()}</small></div>`).join('')}</div>
+      <p class="mut sm" style="margin:8px 0 0">Previsión de NOAA basada en que el Sol gira cada 27 días: los agujeros coronales y regiones que dieron actividad suelen volver. No ve las CME que aún no han salido. En Laponia, Kp 2 ya es buena noche y 4 o más, muy buena (colores como la escala).</p>`;
+  }
+  $('#solPrev').innerHTML = hp || '<p class="mut sm">No se pudo cargar la previsión.</p>';
+}
 
 /* ---------- info ---------- */
 const topic = $('#topic');

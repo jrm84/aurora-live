@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=27">
+<link rel="stylesheet" href="css/app.css?v=28">
 </head>
 <body>
 <header class="top">
@@ -38,12 +38,17 @@
   <h2 class="sec">Viento solar en directo</h2>
   <p class="mut sm" style="margin:-4px 0 10px">Toca un dato para ver su gráfica en detalle. En las gráficas, toca o arrastra el dedo para ver hora y valor.</p>
   <div class="tiles" id="tiles"></div>
+  <details class="card escala"><summary><b>¿Son buenos estos datos?</b> <span class="mut">Escala para Laponia</span></summary>
+    <div class="tabla" id="escalaTabla"></div>
+    <p class="mut sm" style="margin:8px 0 0">Manda el <b>Bz</b>: con −1 ya se ve aurora en Laponia y −5 sostenido es mucho. Después el Kp (aquí Kp 2 ya es bueno) y el Bt. La densidad casi no cuenta sola: ayuda si el Bz está al sur. Lo que mide el satélite llega 1–2 h después.</p>
+  </details>
   <div class="card"><div class="ch"><b>Bz y Bt</b><button class="mas" data-k="imf">Ampliar ›</button></div><p class="leyg"><span><i style="background:#ff6b7d"></i>Bz sur (bueno)</span><span><i style="background:#eaf0fa"></i>Bz norte</span><span><i class="g"></i>Bt</span><span class="mut">últimas 3 h</span></p><div class="graf"><svg class="spark" id="gBz"></svg></div></div>
-  <div class="card"><div class="ch"><b>Magnetómetro de Abisko</b><button class="mas" data-k="abk">Ampliar ›</button></div><p class="leyg"><span class="mut">desviación en nT · más de ±50 = aurora encima</span></p><div class="graf"><svg class="spark" id="gAbk"></svg></div></div>
+  <div class="card"><div class="ch"><b>Magnetómetros: Abisko y Kiruna</b><button class="mas" data-k="abk">Ampliar ›</button></div><p class="leyg"><span><i style="background:#2bd48a"></i>Abisko</span><span><i style="background:#5ab0ff"></i>Kiruna</span><span class="mut">nT · más de ±50 = aurora encima</span></p><div class="graf"><svg class="spark" id="gAbk"></svg></div>
+    <p class="sm mut" style="margin:6px 0 0">Más magnetómetros: <a href="https://flux.phys.uit.no/stackplot/" target="_blank" rel="noopener">Tromsø y Noruega (TGO)</a> · <a href="https://www.spaceweatherlive.com/es/actividad-auroral/magnetometros.html" target="_blank" rel="noopener">SpaceWeatherLive (GOES y más)</a></p></div>
   <div class="card"><div class="ch"><b>Velocidad</b><button class="mas" data-k="v">Ampliar ›</button></div><p class="leyg"><span class="mut">km/s · más de 500 = aurora más activa</span></p><div class="graf"><svg class="spark" id="gVel"></svg></div></div>
   <div class="card" id="kpCard"></div>
   <button class="btn" id="btnAvisos">Activar avisos en este móvil</button>
-  <p class="nota">Datos: NOAA SWPC (satélite en L1, 1 min), magnetómetro ABK (INTERMAGNET/BGS). Probabilidad con nuestro modelo calibrado con 75.000 casos y las webcams de Laponia.</p>
+  <p class="nota">Datos: NOAA SWPC (satélite en L1, 1 min), magnetómetros ABK y KIR (INTERMAGNET/BGS). Probabilidad con nuestro modelo calibrado con 75.000 casos y las webcams de Laponia.</p>
 </section>
 
 <!-- DETALLE DE UN DATO -->
@@ -95,6 +100,23 @@
   <div id="listaCams"></div>
 </section>
 
+<!-- SOL -->
+<section class="vista" id="v-sol">
+  <h2 class="sec">El Sol ahora</h2>
+  <div class="seg sol" id="solImg" role="group" aria-label="Tipo de imagen del Sol">
+    <button data-i="HMIIC" class="on">Manchas</button><button data-i="HMIBC">Magnetismo</button><button data-i="0193">Agujeros</button><button data-i="0304">Filamentos</button>
+  </div>
+  <figure class="solfig"><img id="solFoto" alt="Imagen actual del Sol (NASA SDO)" width="512" height="512"><figcaption class="mut sm" id="solCap"></figcaption></figure>
+  <h2 class="sec">Regiones activas</h2>
+  <div class="card" id="solReg"><p class="mut sm">Cargando…</p></div>
+  <h2 class="sec">Fulguraciones</h2>
+  <div class="card" id="solFl"><p class="mut sm">Cargando…</p></div>
+  <h2 class="sec">Próximos días</h2>
+  <div class="card" id="solPrev"><p class="mut sm">Cargando…</p></div>
+  <a class="btn sec2" href="https://www.spaceweatherlive.com/es/actividad-solar.html" target="_blank" rel="noopener" style="margin-top:12px">Más en SpaceWeatherLive ›</a>
+  <p class="nota">Imágenes: NASA SDO (se renuevan cada ~15 min). Regiones, fulguraciones y previsión: NOAA SWPC.</p>
+</section>
+
 <!-- INFO -->
 <section class="vista" id="v-info">
   <h2 class="sec">Cómo leerlo</h2>
@@ -131,10 +153,11 @@
   <button data-v="ahora" class="on"><svg viewBox="0 0 24 24"><path d="M3 17c3-9 15-9 18 0" /><path d="M7 17c2-5 8-5 10 0"/></svg>Ahora</button>
   <button data-v="mapa"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>Mapa</button>
   <button data-v="cams"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Cámaras</button>
+  <button data-v="sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>Sol</button>
   <button data-v="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
 </nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="js/app.js?v=27"></script>
+<script type="module" src="js/app.js?v=28"></script>
 </body>
 </html>
