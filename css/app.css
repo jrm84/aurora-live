@@ -131,3 +131,4 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 [hidden]{display:none!important}
 .hzc.dia b{font-size:clamp(18px,5vw,22px);color:var(--mut)}
 .porque{margin:12px 0 0;font-size:13px;line-height:1.45;color:#c9d4e8}.porque b{color:var(--ink)}
+.relieve{filter:brightness(4) contrast(1.6);opacity:.6}

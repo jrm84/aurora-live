@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=19';
-import { grafica } from './grafica.mjs?v=19';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=20';
+import { grafica } from './grafica.mjs?v=20';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -160,7 +160,7 @@ $('#btnAvisos').addEventListener('click', async () => {
 if ('Notification' in window && Notification.permission === 'granted') $('#btnAvisos').textContent = 'Avisos activados con la app abierta ✓';
 
 /* ---------- mapa: óvalo, cámaras y nubes ---------- */
-let mapa = null, capaOval = null, capaCams = null, OV = null, marcaToque = null;
+let mapa = null, capaOval = null, capaCams = null, OV = null, marcaToque = null, capaRelieve = null;
 // verde (bajo) -> amarillo -> rojo (alto), con transparencia creciente para que se vea el mapa debajo
 function colorOv(v) {
   const a = Math.min(.7, .12 + v / 90);
@@ -187,6 +187,10 @@ function iniciarMapa() {
   mapa = L.map('mapa', { zoomControl: false, worldCopyJump: true, attributionControl: true }).setView([67.5, 18], 4);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Mapa © Esri · Óvalo NOAA SWPC' }).addTo(mapa);
   mapa.createPane('nombres'); mapa.getPane('nombres').style.zIndex = 350; mapa.getPane('nombres').style.pointerEvents = 'none';
+  // Con nubes: copia del mapa base por encima, en modo «multiplicar», para que costas y lagos se vean a través de la nube (como en Windy)
+  mapa.createPane('relieve'); Object.assign(mapa.getPane('relieve').style, { zIndex: 340, pointerEvents: 'none', mixBlendMode: 'multiply' });
+  capaRelieve = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'relieve', className: 'relieve' });
+  window.__mapa = mapa;
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'nombres' }).addTo(mapa);
   const Oval = L.GridLayer.extend({
     createTile(c) {
@@ -212,7 +216,7 @@ function iniciarMapa() {
         const ll = mapa.unproject(nw.add([(x + .5) * k, (y + .5) * k]), c.z), v = valNub(ll.lat, ll.lng);
         if (v == null) continue;
         const a = Math.max(0, Math.min(1, (v - 12) / 80)), w = a * a * (3 - 2 * a), g = 125 + 117 * w, o = (y * R + x) * 4;
-        d[o] = g; d[o + 1] = g + 6; d[o + 2] = g + 13; d[o + 3] = 200 * w;
+        d[o] = g; d[o + 1] = g + 6; d[o + 2] = g + 13; d[o + 3] = 215 * w;
       }
       pc.putImageData(img, 0, 0);
       const t = document.createElement('canvas'); t.width = s.x; t.height = s.y;
@@ -231,7 +235,7 @@ function ponerCapa(nombre, on) {
   b.classList.toggle('on', on);
   if (mapa && capa) on ? capa.addTo(mapa) : mapa.removeLayer(capa);
   if (nombre === 'oval') $('#leyOv').hidden = !on;
-  if (nombre === 'nubes') { $('#nubPanel').hidden = !on; if (on) cargarNubesMapa() }
+  if (nombre === 'nubes') { $('#nubPanel').hidden = !on; if (mapa && capaRelieve) on ? capaRelieve.addTo(mapa) : mapa.removeLayer(capaRelieve); if (on) cargarNubesMapa() }
 }
 document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click', () => {
   const n = b.dataset.capa, on = !b.classList.contains('on');
