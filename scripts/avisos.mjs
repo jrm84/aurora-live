@@ -1,8 +1,8 @@
 // Tarea de avisos: la ejecuta GitHub Actions cada 10 min por la noche.
 // Lee NOAA + magnetómetro de Abisko, calcula el estado con el mismo modelo que la web
 // y manda una notificación a ntfy si toca (sin repetir el mismo aviso seguido).
-import { readFile } from 'node:fs/promises';
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, parseHP, subtormenta, noticiaNOAA, preaviso } from '../js/modelo.mjs';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, parseHP, subtormenta, noticiaNOAA, preaviso, media } from '../js/modelo.mjs';
 
 const TOPIC = (process.env.NTFY_TOPIC || '').trim();
 const WEB = process.env.WEB_URL || 'https://jrm84.github.io/aurora-live/';
@@ -36,6 +36,19 @@ const lista = avisos(e, abk, Date.now(), { hp, sub, pre, kir });
 const noticias = (alertas || []).map(noticiaNOAA).filter(n => n.imp >= 2 && Date.now() - n.t < 12 * 3600e3).sort((a, b) => a.t - b.t);
 console.log(JSON.stringify({ nivel: e.nivel, titulo: e.titulo, hz: e.hz.map(x => [x.h, x.p, x.oscuro]), abk: abk && { dx: abk.dx, max1h: abk.max1h, max10: abk.max10 },
   kir: kir && { dx: kir.dx, max10: kir.max10 }, hp: hp && { n: hp.n, prev: hp.prev }, sub, pre, avisos: lista.map(a => a.tipo), noticias: noticias.map(n => n.id + ' ' + n.tit) }));
+// Registro cada 10 min (lo publica el workflow en la rama "registro", un CSV por mes)
+{
+  const u = viento.at(-1) || {}, ahora = Date.now(), r1 = x => x == null || Number.isNaN(x) ? '' : Math.round(x * 10) / 10;
+  const ult10 = viento.filter(o => o.t > ahora - 10 * 60e3);
+  const bzs = ult10.filter(o => o.bz != null).map(o => o.bz), bzMin = bzs.length ? Math.min(...bzs) : null;
+  const viaje = (u.v ? 1.5e6 / u.v / 60 : 60) * 60e3, tRef = Math.min(ahora - viaje, u.t ?? ahora);
+  const fila = [new Date(ahora).toISOString().slice(0, 16) + 'Z', r1(u.bt), r1(u.bz), r1(u.by), r1(u.v), r1(u.n), r1(bzMin),
+    r1(media(viento, ahora - 10 * 60e3, ahora, 'ne').m), r1(media(viento, tRef - 60 * 60e3, tRef, 'ne').m),
+    abk?.dx ?? '', abk?.max10 ?? '', kir?.dx ?? '', kir?.max10 ?? '', hp?.n ?? '', hp?.prev ?? '',
+    ...e.hz.map(x => x.p ?? ''), e.nivel, e.oscuro ? 1 : 0, sub ? 1 : 0, pre ? 1 : 0, lista.map(a => a.tipo).join('+')];
+  await mkdir(new URL('../salida/', import.meta.url), { recursive: true });
+  await writeFile(new URL('../salida/fila.csv', import.meta.url), fila.join(',') + '\n');
+}
 if (!lista.length && !noticias.length) process.exit(0);
 if (!TOPIC) { console.log('Sin NTFY_TOPIC: no se envía nada'); process.exit(0) }
 
