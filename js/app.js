@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=28';
-import { grafica } from './grafica.mjs?v=28';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=29';
+import { grafica } from './grafica.mjs?v=29';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -573,9 +573,9 @@ async function cargarSol() {
   }
   if (out.status === 'fulfilled') {
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-    const dias = [...out.value.matchAll(/^(\d{4} \w{3} \d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s*$/gm)].map(m => { const [a, mes, d] = m[1].split(' '); return { t: Date.UTC(+a, 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(mes) / 3, +d), kp: +m[4] } }).filter(d => d.t >= hoy - 86400e3).slice(0, 21);
+    const dias = [...out.value.matchAll(/^(\d{4} \w{3} \d{2})\s+(\d+)\s+(\d+)\s+(\d+)\s*$/gm)].map(m => { const [a, mes, d] = m[1].split(' '); return { t: Date.UTC(+a, 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(mes) / 3, +d), kp: +m[4] } }).filter(d => d.t >= hoy).slice(0, 21);
     hp += `<p class="sm" style="margin:10px 0 4px"><b>Próximas 3 semanas</b> (Kp máx previsto por día)</p>
-      <div class="kpdias">${dias.map(d => `<div class="kpd n${nivel('kp', d.kp)}" title="${diaCorto(d.t)}: Kp ${d.kp}"><i style="height:${Math.max(8, d.kp / 6 * 100)}%"></i><b>${d.kp}</b><small>${new Date(d.t).getDate()}</small></div>`).join('')}</div>
+      <div class="kpdias">${dias.map(d => `<div class="kpd n${nivel('kp', d.kp)}" title="${diaCorto(d.t)}: Kp ${d.kp}"><i style="height:${Math.max(6, d.kp / 6 * 70)}%"></i><b>${d.kp}</b><small>${new Date(d.t).getDate()}</small></div>`).join('')}</div>
       <p class="mut sm" style="margin:8px 0 0">Previsión de NOAA basada en que el Sol gira cada 27 días: los agujeros coronales y regiones que dieron actividad suelen volver. No ve las CME que aún no han salido. En Laponia, Kp 2 ya es buena noche y 4 o más, muy buena (colores como la escala).</p>`;
   }
   $('#solPrev').innerHTML = hp || '<p class="mut sm">No se pudo cargar la previsión.</p>';
