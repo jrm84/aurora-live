@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=21';
-import { grafica } from './grafica.mjs?v=21';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=22';
+import { grafica } from './grafica.mjs?v=22';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -251,10 +251,12 @@ document.querySelectorAll('[data-capa]').forEach(b => b.addEventListener('click'
    Se pinta suave (bilineal); la barra elige la hora (0 = hora actual). */
 const URL_FINA = 'https://raw.githubusercontent.com/jrm84/aurora-live/nubes/nubes.json';
 const URL_NORDIC = 'https://raw.githubusercontent.com/jrm84/aurora-live/nubes/nubes_nordic.json';
+const URL_MEPS = 'https://raw.githubusercontent.com/jrm84/aurora-live/nubes/nubes_meps.json';
 let NN = null;   // nubes totales MET Nordic cada 4 km (proyección cónica de Lambert)
-// Proyección de MET Nordic: cónica de Lambert tangente a 63°N, meridiano 15°E, esfera R = 6.371 km
-const LCC = (() => { const r = Math.PI / 180, f1 = 63 * r, n = Math.sin(f1), F = Math.cos(f1) * Math.pow(Math.tan(Math.PI / 4 + f1 / 2), n) / n, R = 6371000, rho0 = R * F / Math.pow(Math.tan(Math.PI / 4 + f1 / 2), n);
-  return (la, lo) => { const rho = R * F / Math.pow(Math.tan(Math.PI / 4 + la * r / 2), n), th = n * (lo - 15) * r; return [rho * Math.sin(th), rho0 - rho * Math.cos(th)] } })();
+let NM = null;   // nubes bajas y medias MEPS cada 5 km (otra cónica de Lambert)
+// Proyección cónica de Lambert tangente (MET Nordic: 63°N; MEPS: 63,3°N), meridiano 15°E, esfera R = 6.371 km
+const lccDe = ({ lat1 = 63, lon0 = 15, R = 6371000 } = {}) => { const r = Math.PI / 180, f1 = lat1 * r, n = Math.sin(f1), F = Math.cos(f1) * Math.pow(Math.tan(Math.PI / 4 + f1 / 2), n) / n, rho0 = R * F / Math.pow(Math.tan(Math.PI / 4 + f1 / 2), n);
+  return (la, lo) => { const rho = R * F / Math.pow(Math.tan(Math.PI / 4 + la * r / 2), n), th = n * (lo - lon0) * r; return [rho * Math.sin(th), rho0 - rho * Math.cos(th)] } };
 let capaNub = null, NB = null, FN = null, fnCargada = 0, nubTimer = null, nubH = 0, nubPidiendo = false, nubTipo = ls.get('nubTipo') || 'bm';
 const pintarTipo = () => document.querySelectorAll('#nubTipo button').forEach(b => b.classList.toggle('on', b.dataset.t === nubTipo));
 pintarTipo();
@@ -265,7 +267,7 @@ const horaNub = () => Math.floor(Date.now() / 3600e3) * 3600e3 + nubH * 3600e3;
 // y las nubes salen con formas redondeadas como en Windy. Si falta algún punto, bilineal repartiendo el peso.
 const cub = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t, u = 1 - t; return (u * u * u * p0 + (3 * t3 - 6 * t2 + 4) * p1 + (-3 * t3 + 3 * t2 + 3 * t + 1) * p2 + t3 * p3) / 6 };
 // posición (en celdas) de un punto en una rejilla: lat/lon normal o proyectada (MET Nordic)
-function posRej(G, la, lo) { if (G.proj) { const [x, y] = LCC(la, lo); return [(x - G.x0) / G.dx, (y - G.y0) / G.dy] } return [(lo - G.lo0) / G.dlo, (la - G.la0) / G.dla] }
+function posRej(G, la, lo) { if (G.lcc) { const [x, y] = G.lcc(la, lo); return [(x - G.x0) / G.dx, (y - G.y0) / G.dy] } return [(lo - G.lo0) / G.dlo, (la - G.la0) / G.dla] }
 function enRejilla(G, la, lo, dato) {
   const [fx, fy] = posRej(G, la, lo);
   if (fx < 0 || fy < 0 || fx > G.nx - 1 || fy > G.ny - 1) return undefined;
@@ -282,11 +284,16 @@ function enRejilla(G, la, lo, dato) {
 const bordeRej = (G, la, lo) => { const [fx, fy] = posRej(G, la, lo); return Math.min(fx, G.nx - 1 - fx, fy, G.ny - 1 - fy) };
 function valNub(la, lo) {
   const base = valBase(la, lo);
-  if (nubTipo !== 't' || !NN) return base;
-  const h = Math.round((horaNub() - NN.t0) / 3600e3); if (h < 0 || h >= NN.nh) return base;
-  const o = h * NN.nx * NN.ny, vn = enRejilla(NN, la, lo, i => { const c = NN.v.charCodeAt(o + i); return c === 126 ? null : (c - 48) * 2 });
+  // rejilla de 4-5 km para el tipo elegido: totales = MET Nordic; bajas, medias y bajas+medias = MEPS
+  const G = nubTipo === 't' ? NN : NM;
+  if (!G) return base;
+  const h = Math.round((horaNub() - G.t0) / 3600e3); if (h < 0 || h >= G.nh) return base;
+  const o = h * G.nx * G.ny, pc = (s, i) => { const c = s.charCodeAt(o + i); return c === 126 ? null : (c - 48) * 2 };
+  const vn = enRejilla(G, la, lo, G === NN ? i => pc(NN.v, i)
+    : nubTipo === 'b' ? i => pc(NM.b, i) : nubTipo === 'm' ? i => pc(NM.m, i)
+    : i => { const b = pc(NM.b, i), m = pc(NM.m, i); return b == null || m == null ? b ?? m : Math.min(100, b + m) });
   if (vn == null) return base;
-  const k = Math.min(1, bordeRej(NN, la, lo) / 8);   // borde fundido con la rejilla de 20 km
+  const k = Math.min(1, bordeRej(G, la, lo) / 8);   // borde fundido con la rejilla de 20 km
   return k >= 1 || base == null ? vn * (base == null ? k : 1) : vn * k + base * (1 - k);
 }
 function valBase(la, lo) {
@@ -319,7 +326,8 @@ function valFina(la, lo) {
 function pintarFuente() {
   const f = t => hhmm(Date.parse(t));
   $('#nubFuente').textContent = nubTipo === 't' && NN ? `MET Nordic cada 4 km · MET Noruega (de las ${f(NN.gen)})`
-    : FN ? `MET Nordic · Laponia cada 20 km (de las ${f(FN.gen)})${NN ? ' · «Totales» cada 4 km' : ''}` : 'MET Nordic';
+    : nubTipo !== 't' && NM ? `MEPS cada 5 km · MET Noruega (pasada de las ${hhmm(Date.UTC(...NM.pasada.match(/(\d{4})(\d\d)(\d\d)T(\d\d)/).slice(1).map((x, i) => i === 1 ? x - 1 : +x)))})`
+    : FN ? `MET Nordic · Laponia cada 20 km (de las ${f(FN.gen)})` : 'MET Nordic';
 }
 async function cargarFina() {
   if (FN && Date.now() - fnCargada < 30 * 60e3) return;
@@ -333,8 +341,13 @@ async function cargarFina() {
   try {
     const j = await getJ(URL_NORDIC + '?h=' + Math.floor(Date.now() / 600e3));
     if (Date.now() - Date.parse(j.gen) > 30 * 3600e3) throw new Error('MET Nordic viejo');
-    NN = { ...j, proj: true }; pintarFuente();
+    NN = { ...j, lcc: lccDe(j.proj) }; pintarFuente();
   } catch (e) { console.warn('rejilla fina', e) }
+  try {
+    const j = await getJ(URL_MEPS + '?h=' + Math.floor(Date.now() / 600e3));
+    if (Date.now() - Date.parse(j.gen) > 30 * 3600e3) throw new Error('MEPS viejo');
+    NM = { ...j, lcc: lccDe(j.proj) }; pintarFuente();
+  } catch (e) { console.warn('rejilla MEPS', e) }
 }
 const dentroFina = b => FN && b.getSouth() >= FN.la0 && b.getNorth() <= FN.la0 + FN.dla * (FN.ny - 1) && b.getWest() >= FN.lo0 && b.getEast() <= FN.lo0 + FN.dlo * (FN.nx - 1);
 async function cargarNubesMapa() {

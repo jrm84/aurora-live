@@ -20,6 +20,9 @@ jobs:
       - name: MET Nordic cada 4 km (si falla, se publica igual lo de Open-Meteo)
         run: node scripts/nubes_nordic.mjs
         continue-on-error: true
+      - name: MEPS bajas y medias cada 5 km (si falla, se publica igual lo demás)
+        run: node scripts/nubes_meps.mjs
+        continue-on-error: true
       - name: Publicar en la rama nubes
         run: |
           cd salida
