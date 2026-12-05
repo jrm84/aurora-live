@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=23';
-import { grafica } from './grafica.mjs?v=23';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=24';
+import { grafica } from './grafica.mjs?v=24';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -472,8 +472,8 @@ function pintarCams() {
     if (!g.length) continue;
     h += `<p class="zona">${esc(z)}</p>` + g.map((c, i) => `<div class="cam ${c.top ? 'top' : ''}">
       <b>${esc(c.n)}</b>
-      <div class="acc2">${c.tipo === 'imagen' ? `<button class="ver" data-img="${esc(c.url)}">Ver</button>` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">${c.tipo === 'directo' ? 'Directo' : c.tipo === 'youtube' ? 'YouTube' : 'Abrir'}</a></div>
-      <span class="meta">${c.allsky ? 'All-sky · ' : ''}${c.acierto != null ? `<span class="acc">acierta ${nf(c.acierto, 0)} %</span>` : 'sin datos propios'}</span></div>`).join('');
+      <div class="acc2">${c.tipo === 'imagen' ? `<button class="ver" data-img="${esc(c.url)}">Ver</button>` : ''}<a href="${esc(c.web || c.url)}" target="_blank" rel="noopener">${c.tipo === 'directo' ? 'Directo' : c.tipo === 'youtube' ? 'YouTube' : 'Abrir'}</a></div>
+      <span class="meta">${c.allsky ? 'All-sky · ' : ''}${c.acierto != null ? `<span class="acc">acierta ${nf(c.acierto, 0)} %</span>` : 'sin datos propios'}${c.fuente ? `<br><span class="mut">de ${esc(c.fuente)}</span>` : ''}</span></div>`).join('');
   }
   $('#listaCams').innerHTML = h;
 }
@@ -497,7 +497,7 @@ topic.addEventListener('input', () => { ls.set('ntfy', topic.value.trim()); link
 function ponerCams() {
   if (!capaCams) return; capaCams.clearLayers();
   for (const c of S.cams) L.circleMarker([c.lat, c.lng], { radius: c.top ? 7 : 5, color: '#070b16', weight: 2, fillColor: c.top ? '#2bd48a' : '#eaf0fa', fillOpacity: .95 })
-    .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`).addTo(capaCams);
+    .bindPopup(`<b>${esc(c.n)}</b><br>${esc(c.zona)}${c.acierto != null ? ` · acierta ${nf(c.acierto, 0)} %` : ''}<br><a href="${esc(c.web || c.url)}" target="_blank" rel="noopener">Abrir cámara</a>`).addTo(capaCams);
 }
 $('#version').textContent = 'Aurora Live ' + VERSION;
 

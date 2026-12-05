@@ -43,8 +43,9 @@
         "lng":  19.821,
         "allsky":  true,
         "tipo":  "web",
-        "url":  "https://uk.jokkmokk.jp/photo/nra/latest.jpg",
-        "acierto":  43.8
+        "url":  "https://uk.jokkmokk.jp/",
+        "acierto":  43.8,
+        "fuente":  "Nature of Jokkmokk"
     },
     {
         "n":  "Longyearbyen, Svalbard",
@@ -53,9 +54,11 @@
         "lat":  78.148,
         "lng":  16.043,
         "allsky":  true,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/longyearbyen/",
-        "acierto":  26.3
+        "tipo":  "imagen",
+        "url":  "https://kho.unis.no/Quicklooks/ZWO/Allsky.jpg",
+        "acierto":  26.3,
+        "web":  "https://kho.unis.no/data/BACC_KHO.html",
+        "fuente":  "Kjell Henriksen Observatory"
     },
     {
         "n":  "Nordkapp",
@@ -65,8 +68,9 @@
         "lng":  25.784,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/nordkapp/",
-        "acierto":  60
+        "url":  "https://nordkapp.panomax.com/",
+        "acierto":  60,
+        "fuente":  "Panomax"
     },
     {
         "n":  "Gamvik Area (NW)",
@@ -77,7 +81,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/gamvik/",
-        "acierto":  39.1
+        "acierto":  39.1,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Gamvik Area (W)",
@@ -88,7 +93,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/gamvik/",
-        "acierto":  64
+        "acierto":  64,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Gamvik Area (S)",
@@ -99,7 +105,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/gamvik/",
-        "acierto":  0
+        "acierto":  0,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Hammerfest (Klinkastupet)",
@@ -108,9 +115,11 @@
         "lat":  70.645,
         "lng":  23.72,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/hammerfest/",
-        "acierto":  0
+        "tipo":  "imagen",
+        "url":  "https://kamera.atlas.vegvesen.no/api/images/3001149_1",
+        "acierto":  0,
+        "web":  "https://www.vegvesen.no/trafikk/vaerveikamera/3001149",
+        "fuente":  "Statens vegvesen"
     },
     {
         "n":  "Skiervøy",
@@ -121,7 +130,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/skiervoy/",
-        "acierto":  24.5
+        "acierto":  24.5,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Skiervøy 2",
@@ -132,7 +142,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/skiervoy/",
-        "acierto":  24.5
+        "acierto":  24.5,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Alta (Port of Alta)",
@@ -142,8 +153,9 @@
         "lng":  23.284,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/alta/",
-        "acierto":  18.2
+        "url":  "https://portalta.kystnor.no/",
+        "acierto":  18.2,
+        "fuente":  "Port of Alta"
     },
     {
         "n":  "Utsjoki",
@@ -164,8 +176,9 @@
         "lng":  27.049,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/utsjoki-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Lyngen",
@@ -187,7 +200,8 @@
         "allsky":  true,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/finland/kevo/",
-        "acierto":  null
+        "acierto":  null,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Tromsø (East)",
@@ -196,9 +210,11 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
-        "acierto":  0
+        "tipo":  "imagen",
+        "url":  "https://weather.cs.uit.no/wcam4/wcam4_1280.jpg",
+        "acierto":  0,
+        "web":  "https://weather.cs.uit.no/",
+        "fuente":  "UiT Tromsø"
     },
     {
         "n":  "Tromsø (North)",
@@ -207,9 +223,11 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
-        "acierto":  0
+        "tipo":  "imagen",
+        "url":  "https://weather.cs.uit.no/wcam3/wcam3_1280.jpg",
+        "acierto":  0,
+        "web":  "https://weather.cs.uit.no/",
+        "fuente":  "UiT Tromsø"
     },
     {
         "n":  "Tromsø (South)",
@@ -218,9 +236,11 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
-        "acierto":  0
+        "tipo":  "imagen",
+        "url":  "https://weather.cs.uit.no/wcam0/wcam0_1280.jpg",
+        "acierto":  0,
+        "web":  "https://weather.cs.uit.no/",
+        "fuente":  "UiT Tromsø"
     },
     {
         "n":  "Tromsø (West)",
@@ -229,9 +249,11 @@
         "lat":  69.68,
         "lng":  18.971,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/tromso/",
-        "acierto":  0
+        "tipo":  "imagen",
+        "url":  "https://weather.cs.uit.no/wcam2/wcam2_1280.jpg",
+        "acierto":  0,
+        "web":  "https://weather.cs.uit.no/",
+        "fuente":  "UiT Tromsø"
     },
     {
         "n":  "Ramfjordmoen",
@@ -242,7 +264,8 @@
         "allsky":  true,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/ramfjordmoen/",
-        "acierto":  47.8
+        "acierto":  47.8,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Skibotn 1",
@@ -251,9 +274,11 @@
         "lat":  69.37,
         "lng":  20.3,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/skibotn/",
-        "acierto":  40
+        "tipo":  "imagen",
+        "url":  "https://fox.phys.uit.no/ASC/BACC5.jpg",
+        "acierto":  40,
+        "web":  "https://kho.unis.no/data/BACC_SKN.html",
+        "fuente":  "Observatorio Geofísico de Tromsø"
     },
     {
         "n":  "Skibotn 2",
@@ -263,8 +288,9 @@
         "lng":  20.363,
         "allsky":  true,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/norway/skibotn/",
-        "acierto":  53.8
+        "url":  "https://fox.phys.uit.no/ASC/ASC01.html",
+        "acierto":  53.8,
+        "fuente":  "Observatorio Geofísico de Tromsø"
     },
     {
         "n":  "Finnsnes, Senja",
@@ -275,7 +301,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/finnsnes-senja/",
-        "acierto":  38.5
+        "acierto":  38.5,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Bardufoss",
@@ -286,7 +313,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/bardufoss/",
-        "acierto":  52.2
+        "acierto":  52.2,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Kilpisjärvi (All Sky)",
@@ -297,7 +325,8 @@
         "allsky":  true,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/finland/kilpisjarvi/",
-        "acierto":  null
+        "acierto":  null,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Kilpisjärvi (North view)",
@@ -319,7 +348,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/risoyhamn/",
-        "acierto":  26.1
+        "acierto":  26.1,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Risøyhamn (Cam 2)",
@@ -330,7 +360,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/risoyhamn/",
-        "acierto":  44.4
+        "acierto":  44.4,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Risøyhamn (Cam 3)",
@@ -341,7 +372,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/risoyhamn/",
-        "acierto":  0
+        "acierto":  0,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Myre (Cam 1)",
@@ -352,7 +384,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/myre/",
-        "acierto":  45.5
+        "acierto":  45.5,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Myre (Cam 2)",
@@ -363,7 +396,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/myre/",
-        "acierto":  17.4
+        "acierto":  17.4,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Inari",
@@ -373,8 +407,9 @@
         "lng":  27.038,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/inari/",
-        "acierto":  26.7
+        "url":  "https://www.visitinari.fi",
+        "acierto":  26.7,
+        "fuente":  "VisitInari"
     },
     {
         "n":  "Sortland",
@@ -385,7 +420,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/sortland/",
-        "acierto":  0
+        "acierto":  0,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Ivalo",
@@ -395,8 +431,9 @@
         "lng":  27.509,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/ivalo-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Stokmarknes",
@@ -407,7 +444,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/stokmarknes/",
-        "acierto":  6.2
+        "acierto":  6.2,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Narvik",
@@ -418,7 +456,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/narvik/",
-        "acierto":  17.6
+        "acierto":  17.6,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Saariselkä",
@@ -428,8 +467,9 @@
         "lng":  27.403,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/saariselka-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Enontekiö",
@@ -439,8 +479,9 @@
         "lng":  23.632,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/enontekio/",
-        "acierto":  null
+        "url":  "https://flycam.panomax.com/enontekio",
+        "acierto":  null,
+        "fuente":  "Panomax"
     },
     {
         "n":  "Svinøya (Cam 1)",
@@ -472,8 +513,9 @@
         "lng":  24.804,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/levi2-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Levi/Ylläs",
@@ -483,8 +525,9 @@
         "lng":  24.551,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/levi3-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Kiruna",
@@ -493,9 +536,11 @@
         "lat":  67.841,
         "lng":  20.411,
         "allsky":  true,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/sweden/kiruna/",
-        "acierto":  85.7
+        "tipo":  "imagen",
+        "url":  "https://www.irf.se/alis/allsky/krn/latest.jpeg",
+        "acierto":  85.7,
+        "web":  "https://www.irf.se/en/forskning/kago/firmamentkamera/",
+        "fuente":  "IRF Kiruna (imagen grande, ~4 MB)"
     },
     {
         "n":  "Levi (North view)",
@@ -516,8 +561,9 @@
         "lng":  24.845,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/tuikku/",
-        "acierto":  null
+        "url":  "https://flycam.panomax.com/tuikku",
+        "acierto":  null,
+        "fuente":  "Panomax"
     },
     {
         "n":  "Levi 1",
@@ -527,8 +573,9 @@
         "lng":  24.891,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/levi1-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Ylläs",
@@ -538,8 +585,9 @@
         "lng":  24.162,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/yllas-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Ylläs Ski Resort North",
@@ -548,9 +596,11 @@
         "lat":  67.58,
         "lng":  24.203,
         "allsky":  false,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/yllas/",
-        "acierto":  null
+        "tipo":  "imagen",
+        "url":  "https://yllas.fi/wp-content/uploads/weather-camera-photos/hiihtokeskus_north-1024x576.jpg",
+        "acierto":  null,
+        "web":  "https://yllas.fi/en/info/weather/#cameras",
+        "fuente":  "Ylläs.fi"
     },
     {
         "n":  "Sodankylä (All sky)",
@@ -559,9 +609,11 @@
         "lat":  67.42,
         "lng":  26.39,
         "allsky":  true,
-        "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/sodankyla/",
-        "acierto":  null
+        "tipo":  "imagen",
+        "url":  "https://www.sgo.fi/Data/RealTime/Kuvat/skyi_SOD_latest.jpg",
+        "acierto":  null,
+        "web":  "https://www.sgo.fi/Data/RealTime/allsky.php",
+        "fuente":  "Observatorio de Sodankylä"
     },
     {
         "n":  "Sodankylä (North view)",
@@ -583,7 +635,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/bodo/",
-        "acierto":  4.8
+        "acierto":  4.8,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Bodø (Cam 1)",
@@ -594,7 +647,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/bodo/",
-        "acierto":  0
+        "acierto":  0,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Bodø (Cam 3)",
@@ -605,7 +659,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/bodo/",
-        "acierto":  4.2
+        "acierto":  4.2,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Rognan (Cam 1)",
@@ -616,7 +671,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/rognan/",
-        "acierto":  0
+        "acierto":  0,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Rognan (Cam 2)",
@@ -627,7 +683,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/rognan/",
-        "acierto":  16.1
+        "acierto":  16.1,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Gällivare",
@@ -637,8 +694,9 @@
         "lng":  20.517,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/sweden/gallivare/",
-        "acierto":  0
+        "url":  "https://www.dundretlapland.com/webcam",
+        "acierto":  0,
+        "fuente":  "Dundret Gällivare"
     },
     {
         "n":  "Pyhätunturi",
@@ -648,8 +706,9 @@
         "lng":  27.148,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/pyhatunturi/",
-        "acierto":  null
+        "url":  "https://pyha2.panocloud.webcam/",
+        "acierto":  null,
+        "fuente":  "Pyhätunturi"
     },
     {
         "n":  "Pyhätunturi 2",
@@ -659,8 +718,9 @@
         "lng":  27.067,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/pyha-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Porjus (North)",
@@ -670,8 +730,9 @@
         "lng":  19.821,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/sweden/porjus/",
-        "acierto":  65.2
+        "url":  "https://uk.jokkmokk.jp/",
+        "acierto":  65.2,
+        "fuente":  "Nature of Jokkmokk"
     },
     {
         "n":  "Porjus (West)",
@@ -681,8 +742,9 @@
         "lng":  19.821,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/sweden/porjus/",
-        "acierto":  50
+        "url":  "https://uk.jokkmokk.jp/",
+        "acierto":  50,
+        "fuente":  "Nature of Jokkmokk"
     },
     {
         "n":  "Saltfjellet (North)",
@@ -693,7 +755,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/saltfjellet/",
-        "acierto":  41.7
+        "acierto":  41.7,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Saltfjellet (South)",
@@ -704,7 +767,8 @@
         "allsky":  false,
         "tipo":  "web",
         "url":  "https://www.aurorawebcams.com/webcam/norway/saltfjellet/",
-        "acierto":  0
+        "acierto":  0,
+        "fuente":  "aurorawebcams (la fuente original, Yr/FMI, no tiene página de esta cámara)"
     },
     {
         "n":  "Kotatieva",
@@ -714,8 +778,9 @@
         "lng":  25.671,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/kotatieva-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Vaattunki",
@@ -725,8 +790,9 @@
         "lng":  26.119,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/vaattunki-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Rovaniemi",
@@ -747,8 +813,9 @@
         "lng":  25.617,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/aurorahill-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Rovaniemi 2",
@@ -758,8 +825,9 @@
         "lng":  25.741,
         "allsky":  false,
         "tipo":  "web",
-        "url":  "https://www.aurorawebcams.com/webcam/finland/rovaniemi-nl/",
-        "acierto":  null
+        "url":  "https://nlalert.fi/forecast/aurora-cameras",
+        "acierto":  null,
+        "fuente":  "nlalert.fi (página con todas sus cámaras)"
     },
     {
         "n":  "Rovaniemi 3",
