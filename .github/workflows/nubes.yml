@@ -17,10 +17,13 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/nubes.mjs
+      - name: MET Nordic cada 4 km (si falla, se publica igual lo de Open-Meteo)
+        run: node scripts/nubes_nordic.mjs
+        continue-on-error: true
       - name: Publicar en la rama nubes
         run: |
           cd salida
           git init -q -b nubes
-          git add nubes.json
+          git add nubes*.json
           git -c user.name="aurora-live-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Nubes $(date -u +%FT%H:%MZ)"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" nubes
