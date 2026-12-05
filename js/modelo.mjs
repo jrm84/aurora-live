@@ -15,7 +15,9 @@ export const CONFIG = {
   aviso: { ahora: 60, h30: 75, h60: 75, h120: 80, hp: 75 },   // umbrales de aviso push (hp en GW)
   // subtormenta: caída brusca (nT) en Abisko y Kiruna a la vez en ~15 min
   sub: { ambos: 40, abk: 60, kir: 25 },
-  repetir: { ahora: 45, sub: 45, h30: 90, h60: 90, hp: 120, h120: 120 }, // minutos sin repetir el mismo aviso
+  // preaviso: Newell medio 1 h (ya en la Tierra) y Abisko empezando a moverse tras la calma
+  pre: { newell: 6, abk: 10, calma: 30 },
+  repetir: { ahora: 45, sub: 45, pre: 90, h30: 90, h60: 90, hp: 120, h120: 120 }, // minutos sin repetir el mismo aviso
 };
 
 export function newell(v, by, bz) {
@@ -147,13 +149,15 @@ export function porQue(x, abk) {
 export const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
 
 // Qué avisos tocan ahora (la tarea de GitHub los manda a ntfy; la web los muestra si está abierta).
-// extra: { hp: parseHP(...), sub: subtormenta(abk, kir) }
+// extra: { hp: parseHP(...), sub: subtormenta(abk, kir), pre: preaviso(viento, abk) }
 export function avisos(e, abk, ahora = Date.now(), extra = {}) {
   const A = CONFIG.aviso, out = [];
   if (abk && abk.max10 >= A.ahora && e.oscuro) out.push({ tipo: 'ahora', prio: 5, titulo: '¡Sal ya! Aurora sobre Abisko', texto: `Magnetómetro ${abk.max10} nT. Mira al norte.` });
   const s = extra.sub;
   if (s && e.oscuro) out.push({ tipo: 'sub', prio: 5, titulo: '¡Subtormenta empezando!', texto: `Caída brusca del campo: Abisko ${s.abk} nT y Kiruna ${s.kir} nT en ${s.min} min. La aurora suele estallar ahora: mira al norte.` });
   const [h30, h60, h120] = e.hz;
+  const pr = extra.pre;
+  if (pr && e.oscuro && !(abk && abk.max10 >= A.ahora)) out.push({ tipo: 'pre', prio: 4, titulo: 'Preaviso: puede estallar en la próxima hora', texto: `La energía del viento solar ya está entrando (acoplamiento ${fx(pr.newell)}) y Abisko empieza a moverse (${pr.abk} nT). En el histórico, 1 de cada 3 veces así estalla en menos de 1 h. Prepárate.` });
   if (h30.p >= A.h30 && h30.oscuro) out.push({ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
   if (h60.p >= A.h60 && h60.oscuro) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
   const hp = extra.hp;
@@ -192,6 +196,22 @@ export function subtormenta(abk, kir) {
   if (a == null || k == null) return null;
   if ((a <= -S.ambos && k <= -S.ambos) || (a <= -S.abk && k <= -S.kir)) return { abk: a, kir: k, min: 20 };
   return null;
+}
+
+
+// Preaviso: la energía ya está entrando (Newell medio de la última hora que ha llegado a la Tierra >= 6)
+// y Abisko empieza a moverse (10-30 nT) tras una hora tranquila. Histórico 2023-2025: ~31-36 % de estallido
+// (>= 100 nT) en la hora siguiente, frente al 2,5 % normal. Ver auroras/analisis/anticipo.ps1.
+export function preaviso(viento, abk, ahora = Date.now()) {
+  if (!viento?.length || !abk || ahora - abk.t > 20 * 60e3) return null;
+  const P = CONFIG.pre, ult = viento[viento.length - 1];
+  const viaje = (ult.v ? 1.5e6 / ult.v : 60) * 60e3;            // L1 -> Tierra
+  const tRef = Math.min(ahora - viaje, ult.t);
+  const nw = media(viento, tRef - 60 * 60e3, tRef, 'ne');
+  if (nw.n < 40 || nw.m < P.newell) return null;
+  if (Math.abs(abk.max1h) >= P.calma) return null;             // ya está activo: eso lo cubren otros avisos
+  if (abk.max10 < P.abk && abk.dx > -P.abk) return null;
+  return { newell: Math.round(nw.m * 10) / 10, abk: abk.max10, dx: abk.dx };
 }
 
 // Avisos oficiales de NOAA (products/alerts.json) traducidos: imp 2 = importante para auroras, 1 = interesante, 0 = no afecta.

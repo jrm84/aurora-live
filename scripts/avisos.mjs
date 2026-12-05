@@ -2,7 +2,7 @@
 // Lee NOAA + magnetómetro de Abisko, calcula el estado con el mismo modelo que la web
 // y manda una notificación a ntfy si toca (sin repetir el mismo aviso seguido).
 import { readFile } from 'node:fs/promises';
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, parseHP, subtormenta, noticiaNOAA } from '../js/modelo.mjs';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, parseHP, subtormenta, noticiaNOAA, preaviso } from '../js/modelo.mjs';
 
 const TOPIC = (process.env.NTFY_TOPIC || '').trim();
 const WEB = process.env.WEB_URL || 'https://jrm84.github.io/aurora-live/';
@@ -30,11 +30,12 @@ const [abk, kir, hp, alertas] = await Promise.all([
 
 const e = estado(T, viento, abk);
 const sub = subtormenta(abk, kir);
-const lista = avisos(e, abk, Date.now(), { hp, sub });
+const pre = preaviso(viento, abk);
+const lista = avisos(e, abk, Date.now(), { hp, sub, pre });
 // noticias oficiales de NOAA importantes para la aurora, de las últimas 12 h
 const noticias = (alertas || []).map(noticiaNOAA).filter(n => n.imp >= 2 && Date.now() - n.t < 12 * 3600e3).sort((a, b) => a.t - b.t);
 console.log(JSON.stringify({ nivel: e.nivel, titulo: e.titulo, hz: e.hz.map(x => [x.h, x.p, x.oscuro]), abk: abk && { dx: abk.dx, max1h: abk.max1h, max10: abk.max10 },
-  kir: kir && { dx: kir.dx, max10: kir.max10 }, hp: hp && { n: hp.n, prev: hp.prev }, sub, avisos: lista.map(a => a.tipo), noticias: noticias.map(n => n.id + ' ' + n.tit) }));
+  kir: kir && { dx: kir.dx, max10: kir.max10 }, hp: hp && { n: hp.n, prev: hp.prev }, sub, pre, avisos: lista.map(a => a.tipo), noticias: noticias.map(n => n.id + ' ' + n.tit) }));
 if (!lista.length && !noticias.length) process.exit(0);
 if (!TOPIC) { console.log('Sin NTFY_TOPIC: no se envía nada'); process.exit(0) }
 
@@ -58,7 +59,7 @@ for (const a of lista) {
   const ya = enviados.some(m => (m.tags || []).includes(a.tipo) && ahora - m.time < CONFIG.repetir[a.tipo] * 60);
   if (ya) continue;
   const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json', ...UA },
-    body: JSON.stringify({ topic: TOPIC, title: a.titulo, message: a.texto, priority: a.prio, tags: [a.tipo, a.tipo === 'ahora' ? 'rotating_light' : 'milky_way'], click: WEB }) });
+    body: JSON.stringify({ topic: TOPIC, title: a.titulo, message: a.texto, priority: a.prio, tags: [a.tipo, a.tipo === 'ahora' || a.tipo === 'sub' ? 'rotating_light' : a.tipo === 'pre' ? 'warning' : 'milky_way'], click: WEB }) });
   console.log('Enviado', a.tipo, r.status);
   break;
 }

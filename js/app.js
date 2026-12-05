@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA } from './modelo.mjs?v=35';
-import { grafica } from './grafica.mjs?v=35';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=36';
+import { grafica } from './grafica.mjs?v=36';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -48,7 +48,7 @@ async function cargarKp() {
 }
 // Potencia hemisférica norte (NOAA, cada 5 min, con previsión a ~50 min)
 async function cargarHP() { S.hp = parseHP(await getT('https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt')) }
-const extraAvisos = () => ({ hp: S.hp, sub: subtormenta(S.abk, S.kir) });
+const extraAvisos = () => ({ hp: S.hp, sub: subtormenta(S.abk, S.kir), pre: preaviso(S.viento, S.abk) });
 
 async function refrescar(todo) {
   const tareas = [cargarViento().catch(e => console.warn('viento', e))];
