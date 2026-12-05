@@ -149,15 +149,17 @@ export function porQue(x, abk) {
 export const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
 
 // Qué avisos tocan ahora (la tarea de GitHub los manda a ntfy; la web los muestra si está abierta).
-// extra: { hp: parseHP(...), sub: subtormenta(abk, kir), pre: preaviso(viento, abk) }
+// extra: { hp: parseHP(...), sub: subtormenta(abk, kir), pre: preaviso(viento, abk), kir: estadoAbk(Kiruna) }
 export function avisos(e, abk, ahora = Date.now(), extra = {}) {
   const A = CONFIG.aviso, out = [];
-  if (abk && abk.max10 >= A.ahora && e.oscuro) out.push({ tipo: 'ahora', prio: 5, titulo: '¡Sal ya! Aurora sobre Abisko', texto: `Magnetómetro ${abk.max10} nT. Mira al norte.` });
+  // ¡Sal ya!: salta con el primero de los dos magnetómetros (Abisko o Kiruna, a ~90 km) que pase el umbral
+  const est = [['Abisko', abk], ['Kiruna', extra.kir]].filter(([, s]) => s && ahora - s.t < 30 * 60e3 && s.max10 >= A.ahora).sort((x, y) => y[1].max10 - x[1].max10);
+  if (est.length && e.oscuro) out.push({ tipo: 'ahora', prio: 5, titulo: `¡Sal ya! Aurora sobre ${est.map(x => x[0]).join(' y ')}`, texto: `Magnetómetro ${est.map(([n, s]) => `${n} ${s.max10} nT`).join(', ')}. Mira al norte.` });
   const s = extra.sub;
   if (s && e.oscuro) out.push({ tipo: 'sub', prio: 5, titulo: '¡Subtormenta empezando!', texto: `Caída brusca del campo: Abisko ${s.abk} nT y Kiruna ${s.kir} nT en ${s.min} min. La aurora suele estallar ahora: mira al norte.` });
   const [h30, h60, h120] = e.hz;
   const pr = extra.pre;
-  if (pr && e.oscuro && !(abk && abk.max10 >= A.ahora)) out.push({ tipo: 'pre', prio: 4, titulo: 'Preaviso: puede estallar en la próxima hora', texto: `La energía del viento solar ya está entrando (acoplamiento ${fx(pr.newell)}) y Abisko empieza a moverse (${pr.abk} nT). En el histórico, 1 de cada 3 veces así estalla en menos de 1 h. Prepárate.` });
+  if (pr && e.oscuro && !est.length) out.push({ tipo: 'pre', prio: 4, titulo: 'Preaviso: puede estallar en la próxima hora', texto: `La energía del viento solar ya está entrando (acoplamiento ${fx(pr.newell)}) y Abisko empieza a moverse (${pr.abk} nT). En el histórico, 1 de cada 3 veces así estalla en menos de 1 h. Prepárate.` });
   if (h30.p >= A.h30 && h30.oscuro) out.push({ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
   if (h60.p >= A.h60 && h60.oscuro) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
   const hp = extra.hp;

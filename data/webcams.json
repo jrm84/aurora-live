@@ -39,6 +39,20 @@
         "fuente":  "Lights Over Lapland (directo en Twitch)"
     },
     {
+        "n":  "Abisko all-sky (Fabian Wimmer)",
+        "pais":  "se",
+        "zona":  "Abisko-Kiruna",
+        "lat":  68.349,
+        "lng":  18.83,
+        "allsky":  true,
+        "tipo":  "imagen",
+        "url":  "https://media.fabianwimmer.com/image.jpg",
+        "web":  "https://fabianwimmer.com/abisko-allsky-webcam-live-northern-lights-weather/",
+        "acierto":  null,
+        "top":  true,
+        "fuente":  "Fabian Wimmer · cielo entero en color, norte arriba, cada ~1 min"
+    },
+    {
         "n":  "Abisko all-sky 557 nm (SGO)",
         "pais":  "se",
         "zona":  "Abisko-Kiruna",
