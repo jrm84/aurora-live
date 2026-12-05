@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=29';
-import { grafica } from './grafica.mjs?v=29';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue } from './modelo.mjs?v=30';
+import { grafica } from './grafica.mjs?v=30';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -566,7 +566,7 @@ async function cargarSol() {
   $('#solFl').innerHTML = (hfl || '<p class="mut sm">No se pudieron cargar las fulguraciones.</p>') +
     '<p class="mut sm" style="margin:8px 0 0">Clases de menor a mayor: C (pequeña), M (media), X (fuerte). Una M o X en una región frente a la Tierra puede lanzar una CME: si llega, suele hacerlo 1–3 días después y es cuando hay auroras fuertes.</p>';
   // previsión: Kp de 3 días (por bloques) + Kp máximo por día de la previsión de 27 días
-  let hp = '';
+  let hp = ''; if (!S.kpF?.length) await cargarKp().catch(() => { });
   if (S.kpF?.length) {
     const porDia = {}; for (const r of S.kpF.filter(r => r.prev)) { const k = new Date(r.t).setHours(0, 0, 0, 0); porDia[k] = Math.max(porDia[k] ?? 0, r.kp) }
     hp += `<p class="sm" style="margin:0"><b>Próximas 72 h</b> (Kp máx por día): ${Object.entries(porDia).slice(0, 3).map(([d, k]) => `${diaCorto(+d)} <b class="kpn n${nivel('kp', k)}">${nf(k, 1)}</b>`).join(' · ')}</p>`;
