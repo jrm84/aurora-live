@@ -1,5 +1,18 @@
 [
     {
+        "n":  "Abisko · Lights Over Lapland (foto cada 5 min + histórico)",
+        "pais":  "se",
+        "zona":  "Abisko-Kiruna",
+        "lat":  68.35,
+        "lng":  18.831,
+        "allsky":  false,
+        "tipo":  "web",
+        "url":  "https://webcams.lightsoverlapland.com/viewer?camera=1\u0026theme=theme-green",
+        "acierto":  null,
+        "top":  true,
+        "fuente":  "Lights Over Lapland · toca las horas para ver fotos anteriores"
+    },
+    {
         "n":  "Abisko · Lights Over Lapland 1",
         "pais":  "se",
         "zona":  "Abisko-Kiruna",
@@ -9,7 +22,8 @@
         "tipo":  "directo",
         "url":  "https://www.twitch.tv/lightsoverlapland",
         "acierto":  34.2,
-        "top":  true
+        "top":  true,
+        "fuente":  "Lights Over Lapland (directo en Twitch)"
     },
     {
         "n":  "Abisko · Lights Over Lapland 2",
@@ -21,7 +35,8 @@
         "tipo":  "directo",
         "url":  "https://www.twitch.tv/lightsoverlaplandlive",
         "acierto":  45.2,
-        "top":  true
+        "top":  true,
+        "fuente":  "Lights Over Lapland (directo en Twitch)"
     },
     {
         "n":  "Abisko all-sky 557 nm (SGO)",
@@ -839,5 +854,41 @@
         "tipo":  "youtube",
         "url":  "https://www.youtube.com/watch?v=AvKdtZIb-6c",
         "acierto":  null
+    },
+    {
+        "n":  "Rotsund (Lyngen)",
+        "pais":  "no",
+        "zona":  "Tromsø",
+        "lat":  69.8,
+        "lng":  20.26,
+        "allsky":  false,
+        "tipo":  "youtube",
+        "url":  "https://www.youtube.com/watch?v=wMmfz5zjRbI",
+        "acierto":  null,
+        "fuente":  "YouTube (vía liveauroracams)"
+    },
+    {
+        "n":  "Levi 3 (directo)",
+        "pais":  "fi",
+        "zona":  "Finlandia",
+        "lat":  67.8,
+        "lng":  24.81,
+        "allsky":  false,
+        "tipo":  "youtube",
+        "url":  "https://www.youtube.com/watch?v=W3LKHE181Wg",
+        "acierto":  null,
+        "fuente":  "YouTube (vía liveauroracams)"
+    },
+    {
+        "n":  "Setermoen (Bardu)",
+        "pais":  "no",
+        "zona":  "Tromsø",
+        "lat":  68.86,
+        "lng":  18.35,
+        "allsky":  false,
+        "tipo":  "web",
+        "url":  "https://www.yr.no/en/other-conditions/1-291747/Norway/Troms/Bardu/Setermoen",
+        "acierto":  null,
+        "fuente":  "Yr.no (cámara en «otras condiciones»)"
     }
 ]

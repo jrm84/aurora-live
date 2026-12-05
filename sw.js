@@ -1,5 +1,5 @@
 // Service worker: guarda la app para abrir rápido y sin conexión; los datos siempre se piden en directo.
-const CACHE = 'aurora-live-v8';
+const CACHE = 'aurora-live-v9';
 const BASE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/modelo.mjs', 'js/grafica.mjs', 'data/tabla_newell.json', 'data/webcams.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())) });
