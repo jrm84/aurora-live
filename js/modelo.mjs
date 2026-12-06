@@ -131,7 +131,7 @@ export function estado(T, viento, abk, ahora = Date.now()) {
     : ['Calma', 'Posible más tarde', 'Probable', 'Muy probable'][nivel];
   const sub = encima ? `El magnetómetro marca ${abk.max10} nT. ${oscuro ? 'Mira al norte.' : 'Hay aurora, pero allí aún hay luz.'}`
     : dia ? `No se verá hasta que oscurezca${noche ? ` (sol bajo −6° hacia las ${hhmmSto(noche)}, hora de Abisko)` : ''}. ${pDia >= 30 ? `La actividad ahora está en un ${Math.min(99, pDia)} %: si sigue así al anochecer, buena señal.` : 'La actividad ahora es baja.'}`
-    : nivel >= 2 ? `Lo que mide ahora el satélite llega en unas ${fmtMin(retraso)}.` : 'El viento solar no empuja ahora mismo.';
+    : nivel >= 2 ? `Lo que mide ahora el satélite se notará aquí en unas ${fmtMin(retraso)} (≈1 h de viaje + lo que tarda la magnetosfera en reaccionar).` : 'El viento solar no empuja ahora mismo.';
   return { hz, nivel, titulo, sub, oscuro, encima, retraso, ult, noche, dia };
 }
 // Primer momento (en las próximas 24 h) con el sol por debajo de −6° en Abisko.

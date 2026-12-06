@@ -160,3 +160,4 @@ details.escala[open] summary::after{content:' ⌄'}
 .acierto b{color:var(--ver)}
 .noti{margin:0 0 8px;padding:0 0 8px 10px;border-left:3px solid #8b96ad}
 .noti.imp{border-left-color:var(--roj)}
+.bzl{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}.bzl span{white-space:nowrap}

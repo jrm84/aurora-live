@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=39';
-import { grafica } from './grafica.mjs?v=39';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=40';
+import { grafica } from './grafica.mjs?v=40';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -72,7 +72,7 @@ function pintarAhora() {
       ? `<div class="hzc"><small>en ${et}</small><b>${p == null ? '—' : p + '%'}</b><div class="bar"><i style="width:${p ?? 0}%"></i></div><em>${x.medido ? 'viento ya medido' : 'estimado'}</em></div>`
       : `<div class="hzc dia"><small>en ${et}</small><b>de día</b><div class="bar"></div><em>actividad ${p == null ? '—' : p + ' %'}</em></div>` }).join('');
   const pq = e.hz.map(x => porQue(x, a)), f = v => v == null ? '—' : nf(v);
-  $('#porque').innerHTML = `<b>En qué se basa:</b> el viento solar que llegará a la Tierra trae Bz de <b>${f(pq[0].bz)}</b> nT en 30 min, <b>${f(pq[1].bz)}</b> en 1 h y <b>${f(pq[2].bz)}</b> en 2 h${e.hz[2].medido ? '' : ' (estimado, aún no medido)'}; velocidad ${nf(pq[0].v, 0)} km/s; acoplamiento de las últimas 2 h <b>${pq[0].fuerza}</b> respecto al histórico. Magnetómetro de Abisko <b>${pq[0].abkTxt}</b>${pq[0].abk == null ? '' : ` (${nf(pq[0].abk, 0)} nT en la última hora)`}. Bz negativo = sur = bueno.`;
+  $('#porque').innerHTML = `<b>En qué se basa:</b> el satélite ya ha medido el viento solar que irá llegando. Su Bz en cada momento:<span class="bzl"><span>dentro de 30 min <b>${f(pq[0].bz)}</b></span><span>dentro de 1 h <b>${f(pq[1].bz)}</b></span><span>dentro de 2 h <b>${f(pq[2].bz)}</b>${e.hz[2].medido ? '' : ' (estimado)'}</span></span>No es el Bz que hace falta: es el que traerá el viento de cada momento (negativo = sur = bueno). La probabilidad también cuenta la velocidad (${nf(pq[0].v, 0)} km/s), el acoplamiento de las últimas 2 h (<b>${pq[0].fuerza}</b> respecto al histórico) y el magnetómetro de Abisko (<b>${pq[0].abkTxt}</b>${pq[0].abk == null ? '' : `, ${nf(pq[0].abk, 0)} nT en la última hora`}).`;
   const lista = avisos(e, a, Date.now(), extraAvisos());
   const bar = $('#avisobar'); bar.hidden = !lista.length; bar.textContent = lista.length ? lista[0].titulo + ' · ' + lista[0].texto : '';
   const bz = u.bz, kp = S.kp ? +S.kp.Kp : null;
