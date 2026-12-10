@@ -165,13 +165,13 @@ export function avisos(e, abk, ahora = Date.now(), extra = {}) {
   const [h30, h60, h120] = e.hz;
   const pr = extra.pre;
   if (pr && e.oscuro && !est.length) out.push({ tipo: 'pre', prio: 4, titulo: 'Preaviso: puede estallar en la próxima hora', texto: `La energía del viento solar ya está entrando (acoplamiento ${fx(pr.newell)}) y ${pr.est} empieza a moverse (${pr.abk} nT). En el histórico, 1 de cada 3 veces así estalla en menos de 1 h. Prepárate.` });
-  // si ya se ve, «en 30 min» confunde: no se manda
+  // si ya se ve, «en 30 min / 1 h / 2 h» confunde: no se mandan (el 10 dic llegaron después de «¡Sal ya!», al revés)
   if (h30.p >= A.h30 && h30.oscuro && !yaVisible) out.push({ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
-  if (h60.p >= A.h60 && h60.oscuro) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
+  if (h60.p >= A.h60 && h60.oscuro && !yaVisible) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
   const hp = extra.hp;
   if (hp && e.oscuro && ahora - hp.t < 30 * 60e3 && Math.max(hp.n, hp.prev ?? 0) >= A.hp)
     out.push({ tipo: 'hp', prio: 4, titulo: `Potencia auroral alta: ${Math.max(hp.n, hp.prev ?? 0)} GW`, texto: `Ahora ${hp.n} GW${hp.prev != null ? `, prevista ${hp.prev} GW a las ${hhUTC(hp.tf)}` : ''}. Por encima de 75 suele ser buena noche en Laponia si está despejado.` });
-  if (h120.p >= A.h120 && h120.oscuro) out.push({ tipo: 'h120', prio: 3, titulo: `Aurora probable en ~2 h (${h120.p} %)`, texto: `Viento ${e.ult ? Math.round(e.ult.v) : '?'} km/s, Bz ${e.ult ? fx(e.ult.bz) : '?'} nT.` });
+  if (h120.p >= A.h120 && h120.oscuro && !yaVisible) out.push({ tipo: 'h120', prio: 3, titulo: `Aurora probable en ~2 h (${h120.p} %)`, texto: `Viento ${e.ult ? Math.round(e.ult.v) : '?'} km/s, Bz ${e.ult ? fx(e.ult.bz) : '?'} nT.` });
   return out;
 }
 const hhUTC = t => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }).format(t);
