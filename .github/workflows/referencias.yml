@@ -5,6 +5,10 @@ on:
   schedule:
     - cron: '35 8,16 * * *'
   workflow_dispatch:
+    inputs:
+      dias:
+        description: 'Cuántos días hacia atrás revisar'
+        default: '4'
 permissions:
   contents: write
 concurrency: referencias
@@ -20,6 +24,7 @@ jobs:
       - name: Descargar y guardar en la rama registro
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIAS: ${{ inputs.dias || '4' }}
         run: |
           url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git clone -q --depth 1 -b registro "$url" reg

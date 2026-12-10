@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const UA = 'aurora-live/1.0 (personal non-commercial use)';
 const DIR = join(process.argv[2] || '.', 'referencias');
-const DIAS = 4;
+const DIAS = Number(process.env.DIAS) || 4;   // DIAS=30 para rellenar hacia atrás
 // Aeropuerto → zona de cámaras que representa
 const ESTACIONES = {
   ESNQ: 'Kiruna', ESNG: 'Gällivare', ENTC: 'Tromsø', ENDU: 'Bardufoss', ENEV: 'Evenes (Narvik/Harstad)',
