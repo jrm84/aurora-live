@@ -1,0 +1,36 @@
+# Referencias de cada noche (nubes observadas en aeropuertos + índice de keogramas de FMI), guardadas en la
+# rama "registro" (carpeta referencias/). Corre en la nube: no depende de que el PC esté encendido.
+name: Referencias
+on:
+  schedule:
+    - cron: '35 8,16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: referencias
+jobs:
+  referencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Descargar y guardar en la rama registro
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 -b registro "$url" reg
+          node scripts/referencias.mjs reg
+          cd reg
+          git add referencias
+          git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
+          git -c user.name="aurora-live-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Referencias $(date -u +%FT%H:%MZ)"
+          # el workflow de avisos también escribe en esta rama: reintentar si se adelanta
+          for i in 1 2 3 4 5; do
+            git push -q origin registro && exit 0
+            sleep 10; git pull -q --rebase origin registro
+          done
+          echo "No se pudo guardar"; exit 1
