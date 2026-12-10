@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=40';
-import { grafica } from './grafica.mjs?v=40';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=41';
+import { grafica } from './grafica.mjs?v=41';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
@@ -435,6 +435,52 @@ const ZONAS = [
   { z: 'Finlandia', la: 68.4, lo: 25.5, m: 'yr', l: 't', c: 80, txt: 'Yr (91,5 %)' },
   { z: 'Svalbard', la: 78.2, lo: 15.6, m: 'yr', l: 'bm', c: 60, txt: 'Yr (77,8 %)' },
 ];
+// Segunda referencia: qué fuente acierta más contra las nubes OBSERVADAS en aeropuertos (METAR, 16-nov a 10-dic-2026).
+// Lectura 'bx' = máx(bajas, medias), la misma con la que se calculó el corte. No sustituye a la de webcams: se muestran las dos.
+const ZONAS_AERO = {
+  'Abisko-Kiruna': { m: 'ecmwf', l: 't', c: 95, txt: 'ECMWF (84,7 % en Kiruna)' },
+  'Tromsø': { m: 'yr', l: 'bx', c: 60, txt: 'Yr (86,2 % en Tromsø)' },
+  'Finnmark': { m: 'ecmwf', l: 'bx', c: 90, txt: 'ECMWF (70 % en Alta)' },
+  'Bodø-Saltfjellet': { m: 'yr', l: 'bx', c: 70, txt: 'Yr (79,4 % en Bodø)' },
+  'Vesterålen-Narvik': { m: 'yr', l: 'bx', c: 70, txt: 'Yr (83,1 % en Evenes)' },
+  'Finlandia': { m: 'yr', l: 't', c: 80, txt: 'Yr (82,4 % en Kittilä)' },
+  'Svalbard': { m: 'yr', l: 'bx', c: 80, txt: 'Yr (70 % en Longyearbyen)' },
+};
+// Aeropuertos con parte METAR (nubes observadas cada 30 min), servido por MET Norway
+const AEROS = [
+  ['ESNQ', 'Kiruna', 67.822, 20.337], ['ESNG', 'Gällivare', 67.132, 20.815], ['ENTC', 'Tromsø', 69.683, 18.919],
+  ['ENDU', 'Bardufoss', 69.056, 18.540], ['ENEV', 'Evenes', 68.491, 16.678], ['ENAN', 'Andøya', 69.293, 16.144],
+  ['ENBO', 'Bodø', 67.269, 14.365], ['ENAT', 'Alta', 69.976, 23.372], ['EFIV', 'Ivalo', 68.607, 27.405],
+  ['EFKT', 'Kittilä', 67.701, 24.847], ['ENSB', 'Longyearbyen', 78.246, 15.466], ['ENSS', 'Vardø', 70.355, 31.045],
+  ['ENKR', 'Kirkenes', 69.726, 29.891], ['ENHF', 'Hammerfest', 70.680, 23.669],
+  ['ENLK', 'Leknes', 68.153, 13.609], ['ENSK', 'Stokmarknes', 68.579, 15.033], ['ENSH', 'Svolvær', 68.243, 14.669],
+  ['EFRO', 'Rovaniemi', 66.565, 25.830], ['ESPA', 'Luleå', 65.544, 22.122], ['EFET', 'Enontekiö', 68.363, 23.424],
+];
+const km = (la, lo, a, b) => Math.hypot((la - a) * 111, (lo - b) * 111 * Math.cos(la * Math.PI / 180));
+// Lee un METAR: cobertura máxima (0 despejado … 4 cubierto) y texto
+function leerMetar(m) {
+  const cuerpo = m.replace(/\s(RMK|TEMPO|BECMG|NOSIG)\b.*$/, '');
+  const capas = [...cuerpo.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)/g)];
+  const COB = { FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 };
+  let cob = /\b(CAVOK|NSC|NCD|SKC|CLR)\b/.test(cuerpo) ? 0 : null;
+  for (const c of capas) cob = Math.max(cob ?? 0, COB[c[1]]);
+  const alt = capas.find(c => COB[c[1]] >= 3)?.[2];
+  const nieve = /\s[-+]?(SH)?SN\b/.test(cuerpo) ? ', nevando' : /\b(FG|BR)\b/.test(cuerpo) ? ', niebla/neblina' : '';
+  const txt = cob == null ? 'sin dato de nubes' : cob <= 1 ? 'despejado' : cob === 2 ? 'nubes sueltas (se ve a ratos)'
+    : `${cob === 3 ? 'muy nuboso' : 'cubierto'}${alt && alt !== '///' ? ` a ${Math.round(+alt * 30.48 / 100) * 100} m` : ''}`;
+  const hm = m.match(/\b(\d\d)(\d\d)(\d\d)Z\b/), n = new Date();
+  let ms = hm ? Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), +hm[1], +hm[2], +hm[3]) : null;
+  if (ms > Date.now() + 864e5) ms = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, +hm[1], +hm[2], +hm[3]);   // parte del mes anterior
+  return { cob, txt: txt + nieve, hora: ms ? hhmm(ms) : '' };
+}
+async function metarCerca(la, lo) {
+  const a = AEROS.map(x => [...x, km(la, lo, x[2], x[3])]).sort((p, q) => p[4] - q[4])[0];
+  if (!a || a[4] > 60) return null;
+  const t = await fetch(`https://api.met.no/weatherapi/tafmetar/1.0/metar.txt?icao=${a[0]}`).then(r => r.ok ? r.text() : '').catch(() => '');
+  const ult = t.trim().split('\n').map(s => s.replace(/=\s*$/, '').trim()).filter(s => s.startsWith(a[0])).slice(-3).reverse();
+  if (!ult.length) return null;
+  return { nombre: a[1], dist: Math.round(a[4]), obs: ult.map(leerMetar) };
+}
 const MOD = [['yr', 'Yr'], ['metno', 'MET Nordic'], ['ecmwf', 'ECMWF'], ['icon', 'ICON'], ['dmi', 'DMI'], ['ukmo', 'UKMO'], ['gfs', 'GFS']];
 const OM = { metno: 'metno_seamless', ecmwf: 'ecmwf_ifs025', icon: 'icon_seamless', dmi: 'dmi_seamless', ukmo: 'ukmo_seamless', gfs: 'gfs_seamless' };
 // Lugares para poner nombre al punto tocado (sin servicios externos: la ubicación no sale del móvil).
@@ -467,7 +513,8 @@ async function nubes(la, lo) {
   const vars = 'cloud_cover,cloud_cover_low,cloud_cover_mid';
   const uOM = `https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&hourly=${vars}&models=${Object.values(OM).join(',')}&forecast_hours=18&timezone=GMT`;
   const uYr = `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${la.toFixed(3)}&lon=${lo.toFixed(3)}`;
-  const [om, yr] = await Promise.all([getJ(uOM).catch(() => null), getJ(uYr).catch(() => null)]);
+  const [om, yr, met] = await Promise.all([getJ(uOM).catch(() => null), getJ(uYr).catch(() => null), metarCerca(la, lo).catch(() => null)]);
+  const ref2 = z && ZONAS_AERO[z.z];
   const filas = [];
   const ahora = Date.now() - 3600e3;
   if (om) om.hourly.time.forEach((t, i) => {
@@ -481,18 +528,23 @@ async function nubes(la, lo) {
     const d = s.data.instant.details; f.yr = { t: d.cloud_area_fraction, b: d.cloud_area_fraction_low, m: d.cloud_area_fraction_medium };
   }
   if (!filas.length) { txt.innerHTML = `<h3>Nubes</h3><p>No se pudieron cargar los modelos. Prueba otra vez.</p>`; return }
-  const lect = (x, l) => x == null || x.t == null ? null : l === 't' ? x.t : Math.min(100, (x.b ?? 0) + (x.m ?? 0));
+  const lect = (x, l) => x == null || x.t == null ? null : l === 't' ? x.t : l === 'bx' ? Math.max(x.b ?? 0, x.m ?? 0) : Math.min(100, (x.b ?? 0) + (x.m ?? 0));
   const celda = v => v == null ? '<td class="mut">·</td>' : `<td style="background:rgba(${v < 30 ? '43,212,138' : v < 70 ? '143,156,183' : '60,68,90'},${v < 30 ? .35 - v / 200 : .35})">${Math.round(v)}</td>`;
   const sig = filas.slice(0, 12);
   const prox = sig.slice(0, 6).map(f => lect(f[ref.m], ref.l)).filter(v => v != null);
   const despej = prox.filter(v => v < ref.c).length;
+  const nomMod = k => MOD.find(m => m[0] === k)[1];
+  const prox2 = ref2 ? sig.slice(0, 6).map(f => lect(f[ref2.m], ref2.l)).filter(v => v != null) : [];
+  const despej2 = prox2.filter(v => v < ref2.c).length;
   const sol = alturaSol(Date.now(), la, lo);
+  const obsHtml = met ? `<div class="veredicto"><b>Observado ahora</b> en el aeropuerto de ${esc(met.nombre)}${met.dist > 5 ? ` (a ${met.dist} km)` : ''}: <b style="color:${met.obs[0].cob == null ? 'inherit' : met.obs[0].cob <= 2 ? 'var(--ver)' : '#c9cfdd'}">${esc(met.obs[0].txt)}</b> <span class="mut">(parte de las ${met.obs[0].hora})</span>${met.obs.length > 1 ? `<br><span class="mut sm">Antes: ${met.obs.slice(1).map(o => `${o.hora} ${esc(o.txt)}`).join(' · ')}</span>` : ''}</div>` : '';
   txt.innerHTML = `<h3>Nubes en ${esc(lugarDe(la, lo))}</h3>
-    <p class="mut sm">Datos de este punto exacto (${nf(la, 2)}, ${nf(lo, 2)})${z ? ` · zona ${esc(z.z)}` : ""}. Más fiable aquí: <b style="color:var(--ver)">${esc(ref.txt)}</b>. Celdas: % de nubes ${ref.l === 't' ? 'totales' : 'bajas + medias'} (verde = despejado).</p>
-    <div class="veredicto">${prox.length ? `Próximas 6 h según ${esc(MOD.find(m => m[0] === ref.m)[1])}: <b>${despej} de ${prox.length} horas con cielo visible</b>.` : 'Sin datos del modelo de referencia.'} ${sol > CONFIG.oscuro ? 'Ahora es de día allí.' : ''}</div>
-    <div class="tabla"><table><thead><tr><th>Hora</th>${MOD.map(([k, n]) => `<th class="${k === ref.m ? 'mejor' : ''}">${n}</th>`).join('')}</tr></thead>
+    <p class="mut sm">Datos de este punto exacto (${nf(la, 2)}, ${nf(lo, 2)})${z ? ` · zona ${esc(z.z)}` : ""}. Más fiable aquí según las webcams: <b style="color:var(--ver)">${esc(ref.txt)}</b>${ref2 ? `; según los aeropuertos: <b style="color:var(--ver)">${esc(ref2.txt)}</b>` : ''}. Celdas: % de nubes ${ref.l === 't' ? 'totales' : 'bajas + medias'} (verde = despejado).</p>
+    ${obsHtml}
+    <div class="veredicto">${prox.length ? `Próximas 6 h según ${esc(nomMod(ref.m))} (ref. webcams): <b>${despej} de ${prox.length} horas con cielo visible</b>.` : 'Sin datos del modelo de referencia.'}${prox2.length ? `<br>Según ${esc(nomMod(ref2.m))} (ref. aeropuertos): <b>${despej2} de ${prox2.length} horas</b>.${Math.abs(despej - despej2) <= 1 ? ' Las dos referencias coinciden.' : ' Las referencias no coinciden: mira el cielo observado y la tabla.'}` : ''} ${sol > CONFIG.oscuro ? 'Ahora es de día allí.' : ''}</div>
+    <div class="tabla"><table><thead><tr><th>Hora</th>${MOD.map(([k, n]) => `<th class="${k === ref.m || k === ref2?.m ? 'mejor' : ''}">${n}</th>`).join('')}</tr></thead>
     <tbody>${sig.map(f => `<tr><td class="h">${hhmm(f.t)}</td>${MOD.map(([k]) => celda(lect(f[k], ref.l))).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="mut sm">Datos: MET Norway (Yr) y Open-Meteo. Hora de tu móvil.</p>`;
+    <p class="mut sm">Datos: MET Norway (Yr y partes METAR de aeropuertos) y Open-Meteo. Hora de tu móvil.</p>`;
 }
 
 /* ---------- cámaras ---------- */
