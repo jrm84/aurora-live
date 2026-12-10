@@ -30,9 +30,11 @@ jobs:
           git clone -q --depth 1 -b registro "$url" reg
           node scripts/referencias.mjs reg
           cd reg
+          git config user.name "aurora-live-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add referencias
           git diff --cached --quiet && { echo "Sin cambios"; exit 0; }
-          git -c user.name="aurora-live-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Referencias $(date -u +%FT%H:%MZ)"
+          git commit -qm "Referencias $(date -u +%FT%H:%MZ)"
           # el workflow de avisos también escribe en esta rama: reintentar si se adelanta
           for i in 1 2 3 4 5; do
             git push -q origin registro && exit 0

@@ -74,7 +74,8 @@ async function keogramas() {
   const filas = [];
   for (const m of meses) {
     const base = 'https://space.fmi.fi/MIRACLE/ASC/ASC_keograms/';
-    const html = await get(`${base}keograms_${m}.shtml`);
+    let html;   // FMI no siempre tiene la página de cada mes
+    try { html = await get(`${base}keograms_${m}.shtml`); } catch (e) { console.log(`keogramas ${m}: ${e.message}`); continue; }
     for (const x of html.matchAll(/([A-Z]{3})\.(\d{4})\/\1_(\d{2})(\d{2})(\d{2})\.jpg/gi)) {
       const fecha = `20${x[3]}-${x[4]}-${x[5]}`;
       if (fecha < ymd(desde)) continue;
