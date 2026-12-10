@@ -1,5 +1,5 @@
-import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=44';
-import { grafica } from './grafica.mjs?v=44';
+import { unirViento, parseIaga, estadoAbk, estado, avisos, CONFIG, fmtMin, alturaSol, porQue, parseHP, subtormenta, noticiaNOAA, preaviso } from './modelo.mjs?v=45';
+import { grafica } from './grafica.mjs?v=45';
 
 const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
