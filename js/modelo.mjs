@@ -12,12 +12,12 @@ export const CONFIG = {
   nTEncima: 50,        // |dx| del magnetómetro de Abisko a partir del que las cámaras ya ven aurora
   nTFuerte: 150,
   oscuro: -6,          // altura del sol (grados) por debajo de la cual se ve la aurora
-  aviso: { ahora: 60, h30: 75, h60: 75, h120: 80, hp: 75 },   // umbrales de aviso push (hp en GW)
+  aviso: { ahora: 60, ya: 30, h30: 75, h60: 75, h120: 80, hp: 75 },   // umbrales de aviso push (hp en GW)
   // subtormenta: caída brusca (nT) en Abisko y Kiruna a la vez en ~15 min
   sub: { ambos: 40, abk: 60, kir: 25, solo: 60 },   // solo: caída exigida si solo hay datos recientes de una estación
   // preaviso: Newell medio 1 h (ya en la Tierra) y Abisko empezando a moverse tras la calma
   pre: { newell: 6, abk: 10, calma: 30 },
-  repetir: { ahora: 45, sub: 45, pre: 90, h30: 90, h60: 90, hp: 120, h120: 120 }, // minutos sin repetir el mismo aviso
+  repetir: { ahora: 45, ya: 60, sub: 45, pre: 90, h30: 90, h60: 90, hp: 120, h120: 120 }, // minutos sin repetir el mismo aviso
 };
 
 export function newell(v, by, bz) {
@@ -155,12 +155,17 @@ export function avisos(e, abk, ahora = Date.now(), extra = {}) {
   // ¡Sal ya!: salta con el primero de los dos magnetómetros (Abisko o Kiruna, a ~90 km) que pase el umbral
   const est = [['Abisko', abk], ['Kiruna', extra.kir]].filter(([n, s]) => s && ahora - s.t < (n === 'Abisko' ? 90 : 45) * 60e3 && s.max10 >= A.ahora).sort((x, y) => y[1].max10 - x[1].max10);
   if (est.length && e.oscuro) out.push({ tipo: 'ahora', prio: 5, titulo: `¡Sal ya! Aurora sobre ${est.map(x => x[0]).join(' y ')}`, texto: `Magnetómetro ${est.map(([n, s]) => `${n} ${s.max10} nT`).join(', ')}. Mira al norte.` });
+  // Ya en marcha: actividad moderada (>= 30 nT). En los registros nov–dic, con cielo despejado y |Abisko| >= 30 nT las cámaras
+  // de Abisko ven aurora ~6 de cada 10 veces, igual que con >= 60. Antes solo salía «en 30 min» con la aurora ya visible.
+  const estYa = est.length ? [] : [['Abisko', abk], ['Kiruna', extra.kir]].filter(([n, s]) => s && ahora - s.t < (n === 'Abisko' ? 90 : 45) * 60e3 && s.max10 >= A.ya).sort((x, y) => y[1].max10 - x[1].max10);
+  if (estYa.length && e.oscuro) out.push({ tipo: 'ya', prio: 4, titulo: `Aurora ya en marcha sobre ${estYa.map(x => x[0]).join(' y ')}`, texto: `Magnetómetro ${estYa.map(([n, s]) => `${n} ${s.max10} nT`).join(', ')}. Con cielo despejado, así ya se ve aurora más de la mitad de las veces. Mira al norte.` });
+  const yaVisible = e.oscuro && (est.length > 0 || estYa.length > 0);
   const s = extra.sub;
   if (s && e.oscuro) out.push({ tipo: 'sub', prio: 5, titulo: '¡Subtormenta empezando!', texto: `Caída brusca del campo: ${[s.abk != null && `Abisko ${s.abk} nT`, s.kir != null && `Kiruna ${s.kir} nT`].filter(Boolean).join(' y ')} en ${s.min} min. La aurora suele estallar ahora: mira al norte.` });
   const [h30, h60, h120] = e.hz;
   const pr = extra.pre;
   if (pr && e.oscuro && !est.length) out.push({ tipo: 'pre', prio: 4, titulo: 'Preaviso: puede estallar en la próxima hora', texto: `La energía del viento solar ya está entrando (acoplamiento ${fx(pr.newell)}) y ${pr.est} empieza a moverse (${pr.abk} nT). En el histórico, 1 de cada 3 veces así estalla en menos de 1 h. Prepárate.` });
-  if (h30.p >= A.h30 && h30.oscuro) out.push({ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
+  if (h30.p >= A.h30 && h30.oscuro && !yaVisible) out.push(   // si ya se ve, «en 30 min» confunde{ tipo: 'h30', prio: 4, titulo: `Aurora en ~30 min (${h30.p} %)`, texto: `Bz ${fx(h30.bz)} nT en el viento que está llegando.` });
   if (h60.p >= A.h60 && h60.oscuro) out.push({ tipo: 'h60', prio: 4, titulo: `Aurora en ~1 h (${h60.p} %)`, texto: `Bz ${fx(h60.bz)} nT medido por el satélite.` });
   const hp = extra.hp;
   if (hp && e.oscuro && ahora - hp.t < 30 * 60e3 && Math.max(hp.n, hp.prev ?? 0) >= A.hp)

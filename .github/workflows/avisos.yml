@@ -1,6 +1,7 @@
 name: Avisos de aurora
 # GitHub lanza las tareas programadas con mucho retraso (cada ~45-50 min en vez de cada 10).
-# Por eso cada ejecución se queda ~50 min y revisa cada 10 min por dentro.
+# Por eso cada ejecución se queda ~90 min y revisa cada 10 min por dentro. Con 50 min quedaban huecos de hasta 45 min
+# (10 dic, 22:00–22:45 UTC); así las ejecuciones se solapan y la siguiente espera en cola sin huecos.
 # Horario: 14:00 a 06:59 UTC (tarde y noche en Laponia). Manda la notificación a ntfy si toca.
 on:
   schedule:
@@ -9,7 +10,7 @@ on:
     inputs:
       vueltas:
         description: 'Cuántas revisiones hacer (una cada 10 min)'
-        default: '5'
+        default: '9'
 permissions:
   contents: write   # para guardar el registro de 10 min en la rama "registro"
 concurrency:
@@ -18,17 +19,17 @@ concurrency:
 jobs:
   revisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
+    timeout-minutes: 98
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Revisar cada 10 min (~50 min por ejecución)
+      - name: Revisar cada 10 min (~90 min por ejecución)
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VUELTAS: ${{ inputs.vueltas || '5' }}
+          VUELTAS: ${{ inputs.vueltas || '9' }}
         run: |
           inicio=$(date +%s)
           for i in $(seq 1 "$VUELTAS"); do

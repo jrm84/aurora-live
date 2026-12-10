@@ -69,7 +69,8 @@ for (const n of noticias.slice(-2)) {
 }
 // Solo el aviso más urgente que no se haya mandado hace poco
 for (const a of lista) {
-  const ya = enviados.some(m => (m.tags || []).includes(a.tipo) && ahora - m.time < CONFIG.repetir[a.tipo] * 60);
+  // «ya en marcha» no se manda si hace poco salió «¡Sal ya!» (dicen lo mismo)
+  const ya = enviados.some(m => (a.tipo === 'ya' ? ['ya', 'ahora'] : [a.tipo]).some(t => (m.tags || []).includes(t)) && ahora - m.time < CONFIG.repetir[a.tipo] * 60);
   if (ya) continue;
   const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json', ...UA },
     body: JSON.stringify({ topic: TOPIC, title: a.titulo, message: a.texto, priority: a.prio, tags: [a.tipo, a.tipo === 'ahora' || a.tipo === 'sub' ? 'rotating_light' : a.tipo === 'pre' ? 'warning' : 'milky_way'], click: WEB }) });
