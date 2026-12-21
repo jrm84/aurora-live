@@ -71,11 +71,11 @@ for (const n of noticias.slice(-2)) {
 for (const a of lista) {
   // No repetir, ni mandar uno menos urgente después de otro más urgente reciente:
   // «ya en marcha» tras «¡Sal ya!», o «en 2 h» tras «en 1 h» / «en 30 min» (el 10 dic llegaron 30 min → 1 h → 2 h, al revés).
-  const MAS = { ya: ['ahora'], h30: ['ahora', 'ya', 'sub'], h60: ['ahora', 'ya', 'sub', 'h30'], h120: ['ahora', 'ya', 'sub', 'h30', 'h60'] };
+  const MAS = { ya: ['ahora'], h30: ['ahora', 'ya', 'sub'], h60: ['ahora', 'ya', 'sub', 'h30'], h120: ['ahora', 'ya', 'sub', 'h30', 'h60'], p120: ['ahora', 'ya', 'sub', 'h30', 'h60', 'h120', 'pre'] };
   const ya = enviados.some(m => [a.tipo, ...(MAS[a.tipo] || [])].some(t => (m.tags || []).includes(t)) && ahora - m.time < CONFIG.repetir[a.tipo] * 60);
   if (ya) continue;
   const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json', ...UA },
-    body: JSON.stringify({ topic: TOPIC, title: a.titulo, message: a.texto, priority: a.prio, tags: [a.tipo, a.tipo === 'ahora' || a.tipo === 'sub' ? 'rotating_light' : a.tipo === 'pre' ? 'warning' : 'milky_way'], click: WEB }) });
+    body: JSON.stringify({ topic: TOPIC, title: a.titulo, message: a.texto, priority: a.prio, tags: [a.tipo, a.tipo === 'ahora' || a.tipo === 'sub' ? 'rotating_light' : a.tipo === 'pre' || a.tipo === 'p120' ? 'warning' : 'milky_way'], click: WEB }) });
   console.log('Enviado', a.tipo, r.status);
   break;
 }

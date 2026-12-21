@@ -12,12 +12,12 @@ export const CONFIG = {
   nTEncima: 50,        // |dx| del magnetómetro de Abisko a partir del que las cámaras ya ven aurora
   nTFuerte: 150,
   oscuro: -6,          // altura del sol (grados) por debajo de la cual se ve la aurora
-  aviso: { ahora: 60, ya: 30, h30: 75, h60: 75, h120: 80, hp: 75 },   // umbrales de aviso push (hp en GW)
+  aviso: { ahora: 60, ya: 30, h30: 75, h60: 75, h120: 80, p120: 60, hp: 75 },   // umbrales de aviso push (hp en GW)
   // subtormenta: caída brusca (nT) en Abisko y Kiruna a la vez en ~15 min
   sub: { ambos: 40, abk: 60, kir: 25, solo: 60 },   // solo: caída exigida si solo hay datos recientes de una estación
   // preaviso: Newell medio 1 h (ya en la Tierra) y Abisko empezando a moverse tras la calma
   pre: { newell: 6, abk: 10, calma: 30 },
-  repetir: { ahora: 45, ya: 60, sub: 45, pre: 90, h30: 90, h60: 90, hp: 120, h120: 120 }, // minutos sin repetir el mismo aviso
+  repetir: { ahora: 45, ya: 60, sub: 45, pre: 90, h30: 90, h60: 90, hp: 120, h120: 120, p120: 120 }, // minutos sin repetir el mismo aviso
 };
 
 export function newell(v, by, bz) {
@@ -172,6 +172,8 @@ export function avisos(e, abk, ahora = Date.now(), extra = {}) {
   if (hp && e.oscuro && ahora - hp.t < 30 * 60e3 && Math.max(hp.n, hp.prev ?? 0) >= A.hp)
     out.push({ tipo: 'hp', prio: 4, titulo: `Potencia auroral alta: ${Math.max(hp.n, hp.prev ?? 0)} GW`, texto: `Ahora ${hp.n} GW${hp.prev != null ? `, prevista ${hp.prev} GW a las ${hhUTC(hp.tf)}` : ''}. Por encima de 75 suele ser buena noche en Laponia si está despejado.` });
   if (h120.p >= A.h120 && h120.oscuro && !yaVisible) out.push({ tipo: 'h120', prio: 3, titulo: `Aurora probable en ~2 h (${h120.p} %)`, texto: `Viento ${e.ult ? Math.round(e.ult.v) : '?'} km/s, Bz ${e.ult ? fx(e.ult.bz) : '?'} nT.` });
+  // Preaviso suave (21 dic): con p120 >= 60 % se avisa antes; en 5–20 dic habría anticipado 7 de 9 subidas (>= 50 nT) en vez de 4, con ~1 falsa alarma más cada 2 noches
+  else if (h120.p >= A.p120 && h120.oscuro && !yaVisible) out.push({ tipo: 'p120', prio: 2, titulo: `Posible aurora en ~2 h (${h120.p} %)`, texto: `Preaviso: aún no es seguro. Viento ${e.ult ? Math.round(e.ult.v) : '?'} km/s, Bz ${e.ult ? fx(e.ult.bz) : '?'} nT. Si sube, te llegará otro aviso.` });
   return out;
 }
 const hhUTC = t => new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }).format(t);
